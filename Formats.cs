@@ -1898,9 +1898,25 @@ static class Formats {
         Blk ForBlock(XElement e, float cx, float y) { return Build(ForAsWhile(e), cx, y); }
     }
 
+    // Flowgorithm reads a line break or tab in an expression as a space (a file may hold step="1&#13;&#10;");
+    // here a line break would split the rule in two, so it is made a space outside quoted text.
+    static void FlatSpace(XDocument doc) {
+        foreach (var el in doc.Descendants())
+            foreach (string an in new[] { "expression", "variable", "start", "end", "step", "size" }) {
+                var at = el.Attribute(an); if (at == null || at.Value.IndexOfAny(new[] { '\r', '\n', '\t' }) < 0) continue;
+                var sb = new StringBuilder(); char q = '\0';
+                foreach (char ch in at.Value) {
+                    if (q != '\0') { if (ch == q) q = '\0'; sb.Append(ch); }
+                    else if (ch == '"' || ch == '\'') { q = ch; sb.Append(ch); }
+                    else sb.Append(ch == '\r' || ch == '\n' || ch == '\t' ? ' ' : ch);
+                }
+                at.Value = sb.ToString().Trim();
+            }
+    }
     public static Chart ReadFprg(Stream s) {
         var doc = LoadXml(s, "Flowgorithm");
         if (doc.Root == null || doc.Root.Name.LocalName != "flowgorithm") throw Bad("Bu dosya bir Flowgorithm (.fprg) dosyası değil.");
+        FlatSpace(doc);
         var functions = doc.Root.Elements("function").ToList();
         var main = functions.FirstOrDefault(f => string.Equals((string)f.Attribute("name"), "Main", StringComparison.OrdinalIgnoreCase)) ?? functions.FirstOrDefault();
         // Flowgorithm 1.x/2.x files keep the program in <main> with the statements directly inside.

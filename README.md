@@ -25,11 +25,17 @@ Hiçbir yazılımın hatasız olduğu garanti edilemez; bu proje de öyle. Norma
 - **Sonuçlar gerçek Flowgorithm ile karşılaştırıldı.** Toplam **2.948** şema hem bu uygulamada hem Flowgorithm 4.5'te çalıştırıldı:
   - **2.600** rastgele üretilmiş şemanın **2.456**'sı birebir aynı sonucu verdi. Kalan **144** farkın tamamı Flowgorithm'in hata verip durduğu durumlar: **77** sıfıra bölme ve **67** üs almada taşma. Bu uygulama bu durumlarda durmaz: `1/0` sonsuz (∞), `0/0` ise "tanımsız" olur.
   - Elle yazılmış **348** özel durumun **339**'u aynı sonucu verdi. Kalan **9** farkın hepsi bilinen ve bilerek seçilmiş davranışlar: Türkçe alfabe sıralaması, Flowgorithm'in hata verdiği yerlerde sonsuz (∞) ya da "tanımsız" sonuç, `ToInteger(5+3)` gibi Flowgorithm'in reddettiği yazımlar ve Flowgorithm'e aktarılamayan ifadeler.
-- **Flowgorithm'e aktarıp geri açma sınandı.** Rastgele üretilmiş **24.000** şema `.fprg` dosyasına aktarılıp geri açıldı; **24.000**'inde de sonuç değişmedi.
+- **İnsanların yazdığı gerçek şemalarla denendi.** GitHub'da **592** depo tarandı ve **1.529** farklı Flowgorithm dosyası bulundu. Bunlardan döngü, koşul, fonksiyon, dizi ve iç içe derinliğe göre **en zor 500**'ü seçildi; bu 500'ün **166**'sı Flowgorithm 4.5 ile yan yana çalıştırıldı (her girdiye `5` verildi).
+  - **130**'unda sonuç Flowgorithm ile aynıydı. Bunların 19'u, girdi hep `5` olduğu için iki programda da bitmeyen menü ya da oyun programları.
+  - **12**'sinde yalnızca Flowgorithm hata verdi; hatalar dosyanın kendisinde (tanımlanmamış değişken, sıfıra bölme gibi).
+  - **5**'i kendini çağıran (özyinelemeli) fonksiyon kullandığı için açık bir mesajla reddedildi; bu uygulama özyinelemeyi desteklemez.
+  - Kalan farkların hiçbiri yeni bir hata değil: Türkçe sıralama farkı, rastgele sayı, desteklenmeyen `EOF()`, Flowgorithm'in kendisinin okuyamadığı bir dosya. Bulunan tek gerçek hata (ifadenin içinde satır sonu olan dosyalar) düzeltildi.
+  - Ayrıca bulunan **5** draw.io dosyasının 3'ü açılıp çalıştı. 2'si birden fazla başlangıç şekli içerdiği için açık bir mesajla durdu.
+- **Dosyaya kaydedip geri açma sınandı.** Rastgele üretilmiş **24.000** şema dört biçimin her birine (`.akis`, `.json`, `.drawio`, `.fprg`) kaydedilip geri açıldı. Toplam **96.000** denemenin hiçbirinde sonuç değişmedi.
 - **Bozuk girdi çökertmez.** Rastgele üretilmiş **300.000** ifadenin hiçbiri programı çökertmedi; geçersiz olanlarda Türkçe bir hata mesajı gösterildi. Kayıt önce geçici dosyaya yazıldığı için kayıt sırasında kesinti olsa da eski dosya bozulmaz.
 - **Sayılar Flowgorithm gibi hesaplanır:** 15 anlamlı basamak, metin/sayı karışımında açık hata.
 
-Toplam: **26.948** farklı şema ve **300.000** ifade.
+Toplam: **27.119** farklı şema (bunların **171**'i GitHub'dan gerçek dosya) ve **300.000** ifade.
 
 Bilinen küçük farklar (hata değil, bilinçli tercih):
 
