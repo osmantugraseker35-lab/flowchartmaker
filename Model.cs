@@ -96,7 +96,9 @@ public class Chart {
         if (Boxes == null || Edges == null) throw new InvalidDataException("Şema verisi okunamadı.");
         foreach (Box b in Boxes) {
             if (b == null || String.IsNullOrWhiteSpace(b.Id) || !ids.Add(b.Id) || !Enum.IsDefined(typeof(Shape), b.Kind) ||
-               !(Math.Abs(b.X) <= 1000000 && Math.Abs(b.Y) <= 1000000)) throw new InvalidDataException("Şema bozuk: geçersiz şekil.");
+               float.IsNaN(b.X) || float.IsNaN(b.Y) || float.IsInfinity(b.X) || float.IsInfinity(b.Y)) throw new InvalidDataException("Şema bozuk: geçersiz şekil.");
+            // a shape put far away (a very long chart, a long drag) is brought back to the edge instead of losing the whole file
+            b.X = Math.Max(-1000000, Math.Min(1000000, b.X)); b.Y = Math.Max(-1000000, Math.Min(1000000, b.Y));
             if (float.IsNaN(b.W)) b.W = 0; if (float.IsNaN(b.H)) b.H = 0; // no size: the kind's default, as drawing already treats it
             if (b.W < 0 || b.H < 0 || b.W > 4000 || b.H > 4000) throw new InvalidDataException("Şekil boyutu geçersiz.");
             b.Label = b.Label ?? ""; b.Rule = b.Rule ?? "";

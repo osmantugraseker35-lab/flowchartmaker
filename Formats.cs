@@ -16,14 +16,14 @@ namespace Akis {
 // The native format stays .akis; everything here converts to and from Chart.
 static class Formats {
     public const string OpenFilter = "Tüm şemalar (*.akis;*.json;*.drawio;*.fprg)|*.akis;*.json;*.drawio;*.fprg|Akış şeması (*.akis)|*.akis|JSON (*.json)|*.json|draw.io (*.drawio)|*.drawio|Flowgorithm (*.fprg)|*.fprg";
-    const long MaxFile = 32L * 1024 * 1024;
+    const long MaxFile = 64000000; // as an .akis file: pictures of 1 MB each fit, and what is saved opens again
 
     public static bool IsNative(string file) { return string.Equals(Path.GetExtension(file), ".akis", StringComparison.OrdinalIgnoreCase); }
 
     public static Chart Load(string file) {
         string ext = Path.GetExtension(file).ToLowerInvariant();
         if (ext != ".json" && ext != ".drawio" && ext != ".fprg" && ext != ".xml") return Chart.Open(file);
-        if (new FileInfo(file).Length > MaxFile) throw new InvalidDataException("Dosya çok büyük (en fazla 32 MB).");
+        if (new FileInfo(file).Length > MaxFile) throw new InvalidDataException("Dosya çok büyük (en fazla 64 MB).");
         using (var stream = File.OpenRead(file)) {
             Chart chart;
             if (ext == ".json") chart = ReadJson(stream);
@@ -41,10 +41,16 @@ static class Formats {
     public static void Save(Chart chart, string file) {
         chart.Sanitize();
         string ext = Path.GetExtension(file).ToLowerInvariant();
-        if (ext == ".json") Chart.Atomic(file, s => WriteJson(chart, s));
-        else if (ext == ".drawio") Chart.Atomic(file, s => WriteDrawio(chart, s));
-        else if (ext == ".fprg") { var doc = FprgDocument(chart); Chart.Atomic(file, s => WriteXml(doc, s)); }
-        else chart.Save(file);
+        if (ext != ".json" && ext != ".drawio" && ext != ".fprg") { chart.Save(file); return; }
+        byte[] data; // written in memory first: a file too big to open again is refused before the old one is touched
+        using (var m = new MemoryStream()) {
+            if (ext == ".json") WriteJson(chart, m);
+            else if (ext == ".drawio") WriteDrawio(chart, m);
+            else WriteXml(FprgDocument(chart), m);
+            data = m.ToArray();
+        }
+        if (data.Length > MaxFile) throw new InvalidDataException("Şema çok büyük (en fazla 64 MB). Görsellerin bir kısmını kaldır ya da küçült.");
+        Chart.Atomic(file, s => s.Write(data, 0, data.Length));
     }
 
     static readonly XmlReaderSettings SafeXml = new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersInDocument = 64000000 };
@@ -379,17 +385,34 @@ static class Formats {
         catch (XmlException) { throw Bad("draw.io çizimi okunamadı (sıkıştırılmış veri bozuk)."); }
     }
 
+    // Every page of the file is read: the second one is put to the right of the first, and so on, so no page is lost
+    // (this chart has one page; saving it again writes them all on it).
     public static Chart ReadDrawio(Stream s) {
         var doc = LoadXml(s, "draw.io");
-        XElement model = doc.Descendants("mxGraphModel").FirstOrDefault();
-        if (model == null) {
-            var d = doc.Descendants("diagram").FirstOrDefault();
-            if (d != null && !string.IsNullOrWhiteSpace(d.Value)) model = DecodeDiagram(d.Value);
+        var roots = new List<XElement>();
+        foreach (var d in doc.Descendants("diagram")) {
+            XElement model = d.Element("mxGraphModel");
+            if (model == null && !string.IsNullOrWhiteSpace(d.Value)) model = DecodeDiagram(d.Value);
             if (model != null && model.Name.LocalName != "mxGraphModel") model = model.Descendants("mxGraphModel").FirstOrDefault();
+            if (model != null && model.Element("root") != null) roots.Add(model.Element("root"));
         }
-        var rootEl = model == null ? null : model.Element("root");
-        if (rootEl == null) throw Bad("Bu dosyada draw.io çizimi bulunamadı.");
-
+        if (roots.Count == 0) { var model = doc.Descendants("mxGraphModel").FirstOrDefault(); if (model != null && model.Element("root") != null) roots.Add(model.Element("root")); }
+        if (roots.Count == 0) throw Bad("Bu dosyada draw.io çizimi bulunamadı.");
+        var chart = new Chart();
+        for (int page = 0; page < roots.Count; page++) {
+            var part = ReadDrawioPage(roots[page]);
+            if (part.Boxes.Count == 0) continue;
+            if (chart.Boxes.Count > 0) {
+                float dx = Arrange.Union(chart.Boxes).Right + 300 - Arrange.Union(part.Boxes).Left; string prefix = "s" + (page + 1) + "_";
+                foreach (var b in part.Boxes) { b.X += dx; b.Id = prefix + b.Id; }
+                foreach (var e in part.Edges) { e.From = prefix + e.From; e.To = prefix + e.To; }
+            }
+            chart.Boxes.AddRange(part.Boxes); chart.Edges.AddRange(part.Edges);
+        }
+        if (chart.Boxes.Count == 0) throw Bad("draw.io çiziminde şekil bulunamadı.");
+        return chart;
+    }
+    static Chart ReadDrawioPage(XElement rootEl) {
         var cells = new List<Cell>();
         foreach (var e in rootEl.Elements()) {
             XElement wrap = null, cell = e;
@@ -434,7 +457,7 @@ static class Formats {
             string fs; float size; if (st.TryGetValue("fontSize", out fs) && float.TryParse(fs, NumberStyles.Float, CultureInfo.InvariantCulture, out size) && size > 0 && size <= 96) b.FontSize = size;
             made[c.Id] = b; chart.Boxes.Add(b);
         }
-        if (chart.Boxes.Count == 0) throw Bad("draw.io çiziminde şekil bulunamadı.");
+        if (chart.Boxes.Count == 0) return chart;
 
         var edgeLabels = new Dictionary<string, string>();
         foreach (var c in cells)
@@ -729,12 +752,15 @@ static class Formats {
     static string ToFlowExpr(string s, bool truthAsNumber = true) {
         // the runner takes an expression of any length; Flowgorithm's spelling of one is worked out up to this size
         if ((s ?? "").Length > 2000) throw new InvalidDataException("Flowgorithm'e aktarılamadı: bir ifade 2.000 karakterden uzun. Onu birkaç işleme böl (ör. t = ...; sonuc = t * 2).");
-        { // 3,5 -> 3.5, but not the comma between function arguments: ToFixed(x/6.96,2)
-            var sb0 = new StringBuilder(); int lv = 0; char qt = '\0'; string src = s ?? "";
+        { // 3,5 -> 3.5, but not the comma between function arguments: ToFixed(x/6.96,2). Inside plain brackets (1,5 * 2)
+          // and inside ToString, which has one argument, the runner reads 1,25 as a number too (ToString(1,25) is "1,25").
+            var sb0 = new StringBuilder(); var open = new Stack<bool>(); char qt = '\0'; string src = s ?? "";
             for (int i = 0; i < src.Length; i++) { char ch = src[i];
                 if ((ch == '"' || ch == '\'') && (qt == '\0' || qt == ch)) qt = qt == '\0' ? ch : '\0';
-                else if (qt == '\0') { if (ch == '(' || ch == '[') lv++; else if (ch == ')' || ch == ']') lv--;
-                    else if (ch == ',' && lv == 0 && i > 0 && i + 1 < src.Length && char.IsDigit(src[i - 1]) && char.IsDigit(src[i + 1])) { sb0.Append('.'); continue; } }
+                else if (qt == '\0') {
+                    if (ch == '(' || ch == '[') { var name = Regex.Match(src.Substring(0, i), @"([\p{L}_][\p{L}\p{Nd}_]*)\s*$"); open.Push((open.Count == 0 || open.Peek()) && ch == '(' && (!name.Success || name.Groups[1].Value.Equals("tostring", StringComparison.OrdinalIgnoreCase))); } // inside any other function a comma separates arguments, as the runner reads it
+                    else if (ch == ')' || ch == ']') { if (open.Count > 0) open.Pop(); }
+                    else if (ch == ',' && (open.Count == 0 || open.Peek()) && i > 0 && i + 1 < src.Length && char.IsDigit(src[i - 1]) && char.IsDigit(src[i + 1])) { sb0.Append('.'); continue; } }
                 sb0.Append(ch); }
             s = sb0.ToString(); }
         s = Concat(SingleQuotes(s)); // 'a' + "b" -> "a" & "b"
@@ -742,6 +768,8 @@ static class Formats {
         // Flowgorithm reads a whole number of 16 digits or more as a 64-bit Integer (one of 20 digits overflows); with .0 it is a
         // Real with 15 digits, as the runner keeps every number (Arithmetic.R)
         s = OutsideQuotes(s, p => Regex.Replace(p, @"(?<![\p{L}\p{Nd}_.])(\d{16,})(?![\p{L}\p{Nd}_.])", "$1.0"));
+        // ToString(true) is the text "true" in the runner; written before true becomes 1, or Flowgorithm would print 1
+        s = OutsideQuotes(s, p => Regex.Replace(p, @"(?<![\p{L}\p{Nd}_])tostring\s*\(\s*(doğru|true|yanl[ıiIİ]ş|false)\s*\)", m => Regex.IsMatch(m.Groups[1].Value, "^(doğru|true)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant) ? "\"true\"" : "\"false\"", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant));
         if (truthAsNumber) s = OutsideQuotes(s, p => Regex.Replace(Regex.Replace(p, @"\b(?:doğru|true)\b", "1", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant), @"\b(?:yanl[ıiIİ]ş|false)\b", "0", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant));
         return FlowOperators(RewriteCalls(s.Trim()));
     }
@@ -868,7 +896,7 @@ static class Formats {
     // truth writes a {x > 3} piece as a condition: the runner shows it as true or false, and so does Flowgorithm
     static string FlowOutput(string text, Func<string, bool> isText, Func<string, string> truth = null) {
         text = text ?? ""; string head, calc = null, expr;
-        if (isText != null && Engine.SplitCalculation(text, isText, out head, out expr)) { text = head; calc = expr; }
+        if (isText != null && Engine.SplitCalculation(text, isText, out head, out expr) && Engine.Calculates(text.Substring(head.Length))) { text = head; calc = expr; } // "= {x}%" the runner prints as text
         var parts = new List<string>(); int pos = 0;
         text = Engine.HideEscapes(text); // \{ \- ... are plain characters, as the runner shows them
         Func<string, string> lit = t => FlowString(Engine.ShowEscapes(t));
@@ -1196,7 +1224,7 @@ static class Formats {
                     list.Add(new XElement("input", new XAttribute("variable", w))); return; }
                 case Shape.Display: {
                     string e = FlowOutput(rule.Length == 0 ? (string.IsNullOrEmpty(b.Rule) ? b.Label : b.Rule) : rule, IsTextPiece, Truth(list));
-                    list.Add(new XElement("output", new XAttribute("expression", e), new XAttribute("newline", "True"))); return; }
+                    list.Add(new XElement("output", new XAttribute("expression", e), new XAttribute("newline", b.ActionId == "noNewline" ? "False" : "True"))); return; }
                 case Shape.Process: case Shape.Preparation: case Shape.Subprocess: case Shape.ManualWork:
                     if (b.ActionId == "customRule") return; // the action above already ran this rule, and the runner runs it once
                     if (rule.Length == 0) { if (!string.IsNullOrWhiteSpace(b.Label)) list.Add(Comment(b.Label)); return; }
@@ -1234,9 +1262,35 @@ static class Formats {
                     Declare(key, "Real"); list.Add(Assignment(key, "Len(" + text + ")")); return; }
                 case 6: case 7: Search(type == 7, a, arg, p, key, list); return;
                 case 8: case 9: case 10: case 12: case 13: Sort(type, a, arg, p, key, list); return;
-                default: // 3 date, 4 upper case, 11 text to number: Flowgorithm has no such function
-                    list.Add(Comment("Fonksiyon (Flowgorithm'de karşılığı yok, elle ekle): " + b.Label)); return;
+                case 4: Upper(TextArgument(b, a), p, key, list); return;
+                case 11: Declare(key, "Real"); list.Add(Assignment(key, "ToReal(" + TextArgument(b, a) + ")")); return; // "42" -> 42
+                default: // 3: today's date; Flowgorithm has no date, and a note in its place would change the result unseen
+                    throw Unsupported("\"" + Engine.Name(b) + "\" bugünün tarihini alıyor. Flowgorithm'de tarih fonksiyonu yok; bu şekli kaldırıp tekrar dene.");
             }
+        }
+        // The text a text function works on, read as the runner reads it (LessonExamples.TextInput): a text variable, quoted text or the words as typed.
+        string TextArgument(Box b, List<string> a) {
+            if (a.Count == 0 || a[0].Length == 0) throw Unsupported("\"" + Engine.Name(b) + "\" fonksiyonunun girdileri eksik.");
+            string v = a[0], t; bool textVar = (VarType.TryGetValue(v, out t) && t == "String") || IsTextName(v);
+            if (!textVar && VarType.ContainsKey(v)) throw Unsupported(v + " bir sayı. Bu fonksiyon metin ister.");
+            return textVar ? ToFlowExpr(v, false) : v.StartsWith("\"") || v.StartsWith("'") ? ToFlowExpr(v, false) : "\"" + v.Trim('"').Replace("\"", "'") + "\"";
+        }
+        // Upper case as the runner makes it (Turkish rules: i -> İ, ı -> I), one character after another with ToCode and ToChar.
+        void Upper(string text, string p, string key, List<XElement> list) {
+            string src = p + "metin", i = p + "i", c = p + "kod";
+            Declare(src, "String"); Declare(key, "String"); Declare(i, "Integer"); Declare(c, "Integer");
+            list.Add(Assignment(src, text)); list.Add(Assignment(key, "\"\"")); list.Add(Assignment(i, "0"));
+            Func<string, XElement> add = e => Assignment(key, key + " & " + e);
+            var body = L(
+                Assignment(c, "ToCode(Char(" + src + ", " + i + "))"),
+                If(c + " == 105", L(add("ToChar(304)")), // i -> İ
+                   L(If(c + " == 305", L(add("\"I\"")), // ı -> I
+                      L(If("(" + c + " >= 97 && " + c + " <= 122) || (" + c + " >= 224 && " + c + " <= 254 && " + c + " != 247)", L(add("ToChar(" + c + " - 32)")),
+                         L(If(c + " == 255", L(add("ToChar(376)")),
+                            L(If(c + " == 287 || " + c + " == 351", L(add("ToChar(" + c + " - 1)")), // ğ ş
+                               L(add("Char(" + src + ", " + i + ")"))))))))))),
+                Assignment(i, i + " + 1"));
+            list.Add(Loop("while", i + " < Len(" + src + ")", body));
         }
         string FillArray(List<string> a, int from, Func<int, string> arg, string arr, List<XElement> list) {
             int n = a.Count - from; ArrayDecl[arr] = Math.Max(1, n); FixedArray.Add(arr);
@@ -1395,6 +1449,10 @@ static class Formats {
         foreach (var n in bad)
             if (n.Equals("true", StringComparison.OrdinalIgnoreCase) || n.Equals("false", StringComparison.OrdinalIgnoreCase))
                 throw new InvalidDataException("Flowgorithm'e aktarılamadı: \"" + n + "\" Flowgorithm'de bir değer (doğru/yanlış), değişken adı olamaz. Değişkenin adını değiştir.");
+        // doğru and yanlış are written as 1 and 0 in a calculation (ToFlowExpr), so a variable of that name would change value
+        foreach (var n in w.VarOrder.Concat(w.ArrayDecl.Keys))
+            if (Regex.IsMatch(n, @"^(?:doğru|yanl[ıiIİ]ş)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
+                throw new InvalidDataException("Flowgorithm'e aktarılamadı: \"" + n + "\" bir değer (doğru/yanlış) olarak okunur, değişken adı olamaz. Değişkenin adını değiştir.");
         var elements = all.SelectMany(x => x.DescendantsAndSelf()).ToList();
         var taken = new HashSet<string>(StringComparer.OrdinalIgnoreCase); // every word in the file, so a new name meets none of them
         foreach (var at in elements.SelectMany(x => x.Attributes())) foreach (Match m in Regex.Matches(at.Value, @"[\p{L}_][\p{L}\p{Nd}_]*")) taken.Add(m.Value);
@@ -1578,6 +1636,9 @@ static class Formats {
                     // " 5" at either end: the shape's text would lose the space, {" 5"} keeps it
                     if (raw.IndexOfAny(new[] { '{', '}' }) < 0 && ((p == parts[0] && raw.Length > raw.TrimStart().Length) || (p == parts[parts.Count - 1] && raw.Length > raw.TrimEnd().Length))) { sb.Append("{" + p + "}"); continue; }
                     string lit = raw.Replace("{", "\\{").Replace("}", "\\}");
+                    // Flowgorithm's "\-" is two characters; here \- would print only "-": a second backslash keeps both
+                    // (with escapeOperators the operator gets its own backslash, which does the same)
+                    if (!escapeOperators) lit = Regex.Replace(lit, @"\\(?=[-+*/%^])", "\\\\");
                     sb.Append(escapeOperators ? Regex.Replace(lit, @"[-+*/%^]", "\\$0") : lit);
                 }
                 else sb.Append('{').Append(FromFlowExpr(p)).Append('}');
@@ -1666,9 +1727,11 @@ static class Formats {
                     if (nm == "call" && funcs.ContainsKey(ex.Trim())) ex = ex.Trim() + "()"; // "call AddNumbers" without parentheses
                     var pre = new List<XElement>();
                     if (funcs.Count > 0) ex = Hoist(ex, pre, depth, nm == "call");
+                    string target = (string)st.Attribute("variable");
+                    if (funcs.Count > 0 && nm == "assign" && target != null && target.IndexOf('[') >= 0) target = Hoist(target, pre, depth, false); // x[F(0)] = 7
                     res.AddRange(pre);
                     if (nm == "call" && ex.Length == 0) continue;
-                    var c = new XElement(st); c.SetAttributeValue("expression", ex); res.Add(c);
+                    var c = new XElement(st); c.SetAttributeValue("expression", ex); if (target != null) c.SetAttributeValue("variable", target); res.Add(c);
                 } else if (nm == "if") {
                     var c = new XElement(st.Name, st.Attributes());
                     var preIf = new List<XElement>();
@@ -1715,6 +1778,8 @@ static class Formats {
                     at = i; endAt = m + 1; fn = id; args = SplitArgs(ex.Substring(k + 1, m - k - 1));
                 }
                 if (at < 0) return ex;
+                var ps = funcs[fn].Element("parameters"); int need = ps == null ? 0 : ps.Elements("parameter").Count();
+                if (args.Count != need) throw Bad("Flowgorithm işlevi \"" + fn + "\" " + need + " girdi alır, " + args.Count + " girdiyle çağrılmış: " + ex.Substring(at, endAt - at));
                 string res = Inline(funcs[fn], args, pre, depth + 1);
                 if (wholeCall && at == 0 && ex.Substring(endAt).Trim().Length == 0) return "";
                 ex = ex.Substring(0, at) + (res ?? "0") + ex.Substring(endAt);
@@ -1740,9 +1805,9 @@ static class Formats {
                 foreach (var part in (((string)d.Attribute("name")) ?? (string)d.Attribute("variables") ?? "").Split(',')) { string t = part.Trim(); if (t.Length > 0 && !map.ContainsKey(t)) map[t] = prefix + t; }
             if (retVar.Length > 0 && !map.ContainsKey(retVar)) map[retVar] = prefix + retVar;
             foreach (var el in body.SelectMany(x => x.DescendantsAndSelf())) {
-                foreach (string an in new[] { "expression", "variable", "name", "variables", "start", "end", "step" }) {
+                foreach (string an in new[] { "expression", "variable", "name", "variables", "start", "end", "step", "size" }) { // size="n": the parameter n
                     var at = el.Attribute(an); if (at == null) continue;
-                    if ((an == "name" || an == "variables") && el.Name.LocalName != "declare") continue;
+                    if ((an == "name" || an == "variables" || an == "size") && el.Name.LocalName != "declare") continue;
                     if (an == "name" || an == "variables") { at.Value = string.Join(",", at.Value.Split(',').Select(x => { string t = x.Trim(); return map.ContainsKey(t) ? map[t] : t; })); continue; }
                     at.Value = RenameIds(at.Value, map);
                 }
@@ -1750,7 +1815,8 @@ static class Formats {
             foreach (var d in body.SelectMany(x => x.DescendantsAndSelf("declare")).ToList()) Declare(d);
             // recursion is a function whose body is being written calling itself again (f -> g -> f too); Add(Add(Add(1,1),1),1) is not
             if (!inlining.Add(fname ?? "")) throw Bad("Flowgorithm işlevi \"" + fname + "\" kendini çağırıyor (özyineleme desteklenmiyor).");
-            List<XElement> expanded; try { expanded = Expand(body.Where(b => b.Name.LocalName != "declare"), depth); } finally { inlining.Remove(fname ?? ""); }
+            // declarations stay: an array of size n inside the function is made where it is declared, as in Main
+            List<XElement> expanded; try { expanded = Expand(body, depth); } finally { inlining.Remove(fname ?? ""); }
             pre.AddRange(expanded);
             if (retVar.Length == 0) return null;
             string rv = Fresh("ret_");
@@ -1830,8 +1896,13 @@ static class Formats {
                     else if (string.Equals(t, "Integer", StringComparison.OrdinalIgnoreCase)) b.ActionId = "integer";
                     return One(b); }
                 case "output": {
-                    string text = FromFlowOutput((string)e.Attribute("expression")); return One(Add(Shape.Display, cx, y, text, text)); }
-                case "call": return One(Add(Shape.Subprocess, cx, y, (string)e.Attribute("expression") ?? "Çağrı", ""));
+                    string text = FromFlowOutput((string)e.Attribute("expression")); var shown = Add(Shape.Display, cx, y, text, text);
+                    if (string.Equals((string)e.Attribute("newline"), "False", StringComparison.OrdinalIgnoreCase)) shown.ActionId = "noNewline"; // the next output goes on the same line
+                    return One(shown); }
+                case "call": // a call to a function of the file is written out where it is made: one left here is to a function the file lacks
+                    { string called = ((string)e.Attribute("expression") ?? "").Trim();
+                      if (Regex.IsMatch(called, @"^main\s*(\(\s*\))?$", RegexOptions.IgnoreCase)) throw Bad("Flowgorithm işlevi \"Main\" kendini çağırıyor (özyineleme desteklenmiyor).");
+                      throw Bad("Flowgorithm dosyası tanımlı olmayan bir işlevi çağırıyor: " + called); }
                 case "comment": return One(Add(Shape.Note, cx, y, (string)e.Attribute("text") ?? "", ""));
                 case "if": return IfBlock(e, cx, y);
                 case "while": return WhileBlock(e, cx, y);
@@ -1854,7 +1925,10 @@ static class Formats {
             }
             if (rules.Count == 0) return null;
             string rule = string.Join("; ", rules);
-            return One(Add(Shape.Process, cx, y, rule, rule));
+            var box = Add(Shape.Process, cx, y, rule, rule);
+            // the runner takes the size here too, so a[n] is an error past the end, as in Flowgorithm
+            box.ActionId = "arraySize"; box.Settings = string.Join(";", rules.Select(r => r.Substring(0, r.IndexOf('[')) + "=" + FromFlowExpr(size)));
+            return One(box);
         }
 
         Blk IfBlock(XElement e, float cx, float y) {

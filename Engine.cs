@@ -85,6 +85,8 @@ class Arithmetic {
             default:throw new FormatException("Tanımsız fonksiyon: "+name+"()");
         }
     }
+    // ToString(0.000001) writes "1E-06": ToReal reads it back
+    static bool ReadExponent(string t,out double v){return double.TryParse((t??"").Trim().Replace(',','.'),NumberStyles.Float,CultureInfo.InvariantCulture,out v) && !double.IsNaN(v) && !double.IsInfinity(v);}
     static bool IsConversion(string name){string n=name.ToLowerInvariant();return n=="tointeger"||n=="toint"||n=="toreal";}
     // With a text argument ToInteger/ToReal read the number written in it (Flowgorithm); a number argument goes the usual way.
     bool TextArgument(string fn,out double value){
@@ -97,7 +99,7 @@ class Arithmetic {
         else if(strings!=null && !strings.TryGetValue(arg,out t) && arg.IndexOf('[')>0 && !Engine.TextElement(arg,variables,strings,out t))t=null;
         if(t==null){pos=save;return false;}
         if(!Take(')'))throw new FormatException("Kapanış parantezi eksik.");
-        if(!Engine.ReadNumber(t,out value))throw new FormatException("\""+t+"\" bir sayıya çevrilemedi.");
+        if(!Engine.ReadNumber(t,out value) && !(fn=="toreal" && ReadExponent(t,out value)))throw new FormatException("\""+t+"\" bir sayıya çevrilemedi.");
         value=R(value);
         if(fn!="toreal")value=Math.Truncate(value); // ToInteger("3.5") is 3, as in Flowgorithm
         return true;
@@ -200,6 +202,7 @@ class Arithmetic {
         string e=expression.Trim();
         for(string inner=Unwrap(e);inner!=e;inner=Unwrap(e))e=inner.Trim(); // x = (4 > 3)
         if(Engine.WholeCall(e) && ParityCall.IsMatch(UpdatedParity(e)))return true; // f = tekmi(a)
+        int xor=FindOperator(e,"^");if(xor>=0 && IsLogical(e.Substring(0,xor)) && IsLogical(e.Substring(xor+1)))return true; // (2>1) ^ (1>2), as Condition reads it
         e=Regex.Replace(e,"\"[^\"]*\"|'[^']*'","\"\""); // an '=' or '<' inside quoted text is not a comparison: len("a=b")
         return FindOperator(e,"&&")>=0||FindOperator(e,"||")>=0||FindOperator(e,"==")>=0||FindOperator(e,"!=")>=0||FindOperator(e,"<>")>=0||FindOperator(e,">=")>=0||FindOperator(e,"<=")>=0||FindOperator(e,">")>=0||FindOperator(e,"<")>=0||(e.StartsWith("!")&&!e.StartsWith("!="))||Regex.IsMatch(e,@"(?<![=!<>])=(?!=)");
     }
@@ -393,6 +396,7 @@ class Engine {
     static bool TextExpression(string expression,Dictionary<string,double> numbers,Dictionary<string,string> texts,out string result){
         result=null;var parts=new List<string>();var current=new System.Text.StringBuilder();char quote='\0';bool any=false;int level=0;
         bool ampersand=Regex.IsMatch(Regex.Replace(expression,"\"[^\"]*\"|'[^']*'",""),"&"); // an & inside quoted text ("A&B") does not count
+        bool join=Regex.IsMatch(Regex.Replace(expression,"\"[^\"]*\"|'[^']*'",""),"(?<!&)&(?![&=])"); // & alone always joins text, as in Flowgorithm: 2 & 3 is "23"
         foreach(char c in expression){
             if((c=='"'||c=='\'') && (quote=='\0'||quote==c)){quote=quote=='\0'?c:'\0';current.Append(c);any=any||quote=='\0';continue;}
             if(quote=='\0'){if(c=='('||c=='[')level++;else if(c==')'||c==']')level--;} // t[i+1] + "x": the + in the index is not a join
@@ -411,7 +415,7 @@ class Engine {
             else if(parts.Count>1 && p.Length>0){try{sb.Append(Piece(p,numbers,texts));}catch(FormatException){return false;}}
             else return false;
         }
-        if(!text)return false;result=Capped(sb.ToString());return true;
+        if(!text && !join)return false;result=Capped(sb.ToString());return true;
     }
     public readonly Chart Model;
     public Box Current;
@@ -420,6 +424,7 @@ class Engine {
     public int Steps;
     public const int MaxSteps=100000; // guards against endless loops; real programs (e.g. 1..1000 sums) stay well under it
     public string LatestOutput="";
+    string sameLine="";
     public readonly Dictionary<string,double> Variables=new Dictionary<string,double>(StringComparer.OrdinalIgnoreCase);
     public readonly Dictionary<string,string> TextValues=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
     // Declared types (Integer, Boolean) from a Flowgorithm file: an Integer keeps only the whole part, as in Flowgorithm (5 / 3 -> 1).
@@ -576,7 +581,7 @@ class Engine {
                     ? "'"+bad+"' tek başına hesaplama değil. 'sonuç = "+bad+"' yaz. Sayı çalıştırıcıda girilecekse şekli Girdi/Çıktı yap."
                     : "Hesaplamada '=' yok. Örnek: sonuç = sayı * 2"));
             }
-            if((b.Kind==Shape.Data||b.Kind==Shape.ManualInput) && !b.DataOutput && rule.Length>0 && !Regex.IsMatch(rule,@"^[\p{L}_][\p{L}\p{Nd}_]*(\[[^\]]+\])?$"))
+            if((b.Kind==Shape.Data||b.Kind==Shape.ManualInput) && !b.DataOutput && rule.Length>0 && !Regex.IsMatch(rule,@"^[\p{L}_][\p{L}\p{Nd}_]*(\[(?:[^\[\]]|\[[^\[\]]*\])+\])?$")) // a[indices[0]] too, as the runner reads it
                 list.Add(new Issue(b,"Değişken adı harf ya da alt çizgiyle başlamalı, boşluk içermemeli."));
         }
         // Walk from the entry: shapes the run never reaches, and shapes where it stops before an End.
@@ -585,11 +590,16 @@ class Engine {
             var byId=new Dictionary<string,Box>();foreach(var b in model.Boxes)byId[b.Id]=b;
             var seen=new HashSet<string>{entry.Id};var queue=new Queue<Box>();queue.Enqueue(entry);
             while(queue.Count>0){var cur=queue.Dequeue();foreach(var e in model.Edges){Box next;if(e.From==cur.Id && seen.Add(e.To) && byId.TryGetValue(e.To,out next))queue.Enqueue(next);}}
+            // shapes from which no arrow path leads to an End: a loop with no way out never finishes
+            var ends=new HashSet<string>(model.Boxes.Where(b=>b.Kind==Shape.End||b.Kind==Shape.Terminal||!model.Edges.Any(e=>e.From==b.Id)).Select(b=>b.Id));
+            for(bool grew=true;grew;){grew=false;foreach(var e in model.Edges)if(ends.Contains(e.To)&&ends.Add(e.From))grew=true;}
+            bool loopReported=false;
             foreach(var b in model.Boxes){
                 if(b.Kind==Shape.Note)continue;
                 if(!seen.Contains(b.Id)){list.Add(new Issue(b,"Bu şekle Başlangıç'tan ulaşılamıyor. Çalıştırmada atlanır.",true));continue;}
                 if(b.Kind!=Shape.End && b.Kind!=Shape.Terminal && !model.Edges.Any(e=>e.From==b.Id))
                     list.Add(new Issue(b,"Bu şekilden ok çıkmıyor. Akış Bitiş'e ulaşmadan burada durur.",true));
+                else if(!ends.Contains(b.Id) && !loopReported){loopReported=true;list.Add(new Issue(b,"Bu şekil çıkışı olmayan bir döngüde: akış buradan Bitiş'e hiç ulaşamaz.",true));}
             }
         }
         return list.OrderBy(i=>i.Warning).ToList(); // errors first
@@ -716,6 +726,13 @@ class Engine {
         head=text.Substring(0,cut+1)+pad;expr=Hole.Replace(tail,m=>"("+m.Groups[1].Value.Trim()+")").Trim();
         return true;
     }
+    // Whether Render calculates this tail rather than printing it: only a syntax error makes it text there, so the
+    // test is the tail with every {x} as 1 (a division by zero still counts as a calculation, which stops the run).
+    internal static bool Calculates(string tail){
+        try{Arithmetic.Value(Hole.Replace(tail,"1"),new Dictionary<string,double>());}
+        catch(MathError){}catch(OverflowException){}catch(FormatException){return false;}
+        return true;
+    }
     string Render(string text){
         string head,expr;
         if(!SplitCalculation(text,p=>IsTextPiece(p)||IsBooleanVarIn(Types,p),out head,out expr))return Interpolate(text);
@@ -737,10 +754,20 @@ class Engine {
     // ("Tel = {k}\-{n}" prints "Tel = 212-555" instead of subtracting).
     internal static string HideEscapes(string text){return Regex.Replace(text,@"\\([{}+\-*/%^])",m=>((char)(0xE100+m.Groups[1].Value[0])).ToString());}
     internal static string ShowEscapes(string text){return Regex.Replace(text,"[\uE100-\uE17F]",m=>((char)(m.Value[0]-0xE100)).ToString());}
+    // "a=n;b=n+1": each array gets the size its expression has now, so writing past it is an error, as in Flowgorithm.
+    void DeclareSizes(string items){
+        foreach(string item in items.Split(';')){
+            var kv=item.Split(new[]{'='},2);if(kv.Length!=2)continue;string name=kv[0].Trim();CheckName(name);
+            double n=Arithmetic.Value(kv[1],Variables,TextValues);
+            if(double.IsNaN(n)||n<0||n>10000||n!=Math.Truncate(n))throw new FormatException(name+" dizisinin boyutu 0 ile 10.000 arasında bir tam sayı olmalı ("+Number(n)+").");
+            Sizes[name]=(int)n;
+        }
+    }
     string Interpolate(string text){
-        string s=HideEscapes(text);
-        s=Regex.Replace(s,@"\{([^{}]+)\}",m=>Piece(m.Groups[1].Value,Variables,TextValues)); // a value is shown as it is: ShowEscapes only touches the marks put in above
-        return ShowEscapes(s);
+        string s=HideEscapes(text);var sb=new System.Text.StringBuilder();int pos=0;
+        // a value is shown as it is: ShowEscapes only touches the text around it, so ToChar(57665) stays that character
+        foreach(Match m in Regex.Matches(s,@"\{([^{}]+)\}")){sb.Append(ShowEscapes(s.Substring(pos,m.Index-pos))).Append(Piece(m.Groups[1].Value,Variables,TextValues));pos=m.Index+m.Length;}
+        return sb.Append(ShowEscapes(s.Substring(pos))).ToString();
     }
     public string Step(string input){
         if(Finished)return "";if(Steps>=MaxSteps)throw new FormatException("100.000 adım sınırına ulaşıldı. Döngü bitmiyor olabilir; döngünün bitiş koşulunu kontrol et.");
@@ -751,9 +778,10 @@ class Engine {
         try{
         // inside the try, so an error here also starts with the shape's name, as every other step error
         if(node.ActionId=="message"){LatestOutput=node.Label;log="Çıktı → "+LatestOutput;}
-        if(node.ActionId=="zero"){Variables["sayi"]=0;log+=" → sayi = 0";}
+        if(node.ActionId=="zero"){Variables["sayi"]=0;TextValues.Remove("sayi");log+=" → sayi = 0";} // a number now: an old text value would still be shown
         if(node.ActionId=="store"){double v;if(!Variables.TryGetValue("sayi",out v))throw new FormatException("Önce sayi değişkenine bir değer ver.");Variables["kayit"]=v;log+=" → kayit = "+Number(v);}
-        if(node.ActionId=="read"){double v;if(!Variables.TryGetValue("kayit",out v))throw new FormatException("Önce bu çalıştırmada bir değer sakla.");Variables["sayi"]=v;log+=" → sayi = "+Number(v);}
+        if(node.ActionId=="read"){double v;if(!Variables.TryGetValue("kayit",out v))throw new FormatException("Önce bu çalıştırmada bir değer sakla.");Variables["sayi"]=v;TextValues.Remove("sayi");log+=" → sayi = "+Number(v);}
+        if(node.ActionId=="arraySize")DeclareSizes(node.Settings??""); // a[n] from Flowgorithm: n is known only now
         if(node.ActionId=="log")log="Not → "+node.Label;
         if(node.ActionId=="customMessage" || node.ActionId=="customLog"){
             string message=node.Rule??"";
@@ -802,7 +830,8 @@ class Engine {
                 string name=Target(rule.Length==0?"sayi":rule,Variables,TextValues);number=Fit(name,number,Types);Variables[name]=number;TextValues.Remove(name);log+=" → "+name+" = "+Number(number);}
             else if(node.Kind==Shape.Delay){log+=" → "+Number(node.DelaySeconds)+" saniye";}
             else if(node.Kind==Shape.Display || (node.Kind==Shape.Data && node.DataOutput)){string text=rule.Length==0?(String.IsNullOrEmpty(node.Rule)?node.Label:node.Rule):rule; // " " is a real output
-                LatestOutput=Render(text);log="Çıktı → "+LatestOutput;}
+                LatestOutput=sameLine+Render(text);log="Çıktı → "+LatestOutput;
+                sameLine=node.ActionId=="noNewline"?LatestOutput:"";} // Flowgorithm's newline=False: the next output is written after this one
             else if((node.Kind==Shape.Process||node.Kind==Shape.Preparation||node.Kind==Shape.Subprocess||node.Kind==Shape.ManualWork) && rule.Length>0 && node.ActionId!="customRule"){ // customRule already ran the same rule above
                 log+=" → "+ApplyAssignments(rule,Variables,TextValues,Types);}
         }

@@ -120,7 +120,7 @@ static class LessonExamples {
         string key=String.IsNullOrWhiteSpace(box.Rule)?"sonuc":box.Rule;Engine.CheckName(key);
         if(type==OwnFormula)return Engine.ApplyCurrent(key+" = "+OwnExpression(box),numbers,texts); // as an assignment: numbers, text and true/false alike
         string[] a=Inputs(box.Settings??""); // "a;b" stays one input
-        Func<int,double> num=i=>{if(i>=a.Length)throw new FormatException("Fonksiyonun girdileri eksik.");return Arithmetic.Value(a[i],numbers);};
+        Func<int,double> num=i=>{if(i>=a.Length)throw new FormatException("Fonksiyonun girdileri eksik.");return Arithmetic.Value(a[i],numbers,texts);}; // sqrt(len(s)) reads the text s
         Func<string> text=()=>TextInput(a[0],numbers,texts); // only the text functions read it
         double result=0;string output=null;
         switch(type){
@@ -156,6 +156,7 @@ static class LessonExamples {
     static void Swap(double[] a,int i,int j){double t=a[i];a[i]=a[j];a[j]=t;}
     static void Sort(double[] a,int kind){
         if(a.Length>1000)throw new FormatException("En fazla 1.000 değer sırala.");
+        if(a.Any(double.IsNaN))throw new FormatException("Sıralanacak listede tanımsız bir değer var (ör. 0/0). Tanımsız bir değer sıralanamaz."); // each method would put it somewhere else
         if(kind==12){Quick(a,0,a.Length-1);return;}
         if(kind==13){Merge(a,new double[a.Length],0,a.Length);return;}
         for(int i=0;i<a.Length;i++){

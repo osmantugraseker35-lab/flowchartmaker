@@ -79,16 +79,21 @@ static class Arrange {
             if (!rows.ContainsKey(d)) rows[d] = new List<Box>();
             rows[d].Add(b);
         }
-        float y = 0;
-        foreach (var key in rows.Keys.OrderBy(k => k)) {
-            var row = rows[key].OrderBy(b => b.X).ToList();
-            float spacing = 210;
+        // Each shape keeps 60 px from its neighbours (and the usual 210 px between centres): wide or tall shapes do not
+        // overlap. The whole chart is centred on 0, so even a very long one stays inside what a file may hold.
+        var ordered = rows.Keys.OrderBy(k => k).Select(k => rows[k].OrderBy(b => b.X).ToList()).ToList();
+        var tall = ordered.Select(r => r.Max(b => b.Bounds().Height)).ToList();
+        double total = tall.Sum() + 74.0 * (ordered.Count - 1);
+        double y = -total / 2 + tall[0] / 2;
+        for (int k = 0; k < ordered.Count; k++) {
+            var row = ordered[k]; var centre = new double[row.Count]; double x = 0;
             for (int i = 0; i < row.Count; i++) {
-                row[i].X = (i - (row.Count - 1) / 2f) * spacing;
-                row[i].Y = y;
+                if (i > 0) x += Math.Max(210, (row[i - 1].Bounds().Width + row[i].Bounds().Width) / 2 + 60);
+                centre[i] = x;
             }
-            float tallest = row.Max(b => b.Bounds().Height);
-            y += tallest + 74;
+            double shift = -x / 2;
+            for (int i = 0; i < row.Count; i++) { row[i].X = (float)(centre[i] + shift); row[i].Y = (float)y; }
+            if (k + 1 < ordered.Count) y += tall[k] / 2 + 74 + tall[k + 1] / 2;
         }
     }
 }
