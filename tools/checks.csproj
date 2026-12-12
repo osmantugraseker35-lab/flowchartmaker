@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <NoWarn>CA1416</NoWarn>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <StartupObject>Akis.ValidationCheck</StartupObject>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../*.cs;validation-check.cs;resize-check.cs;stress-check.cs" />
+    <EmbeddedResource Include="../app.ico" LogicalName="flowchartmakerots.Icon" />
+  </ItemGroup>
+</Project>

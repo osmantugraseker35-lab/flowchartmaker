@@ -425,10 +425,14 @@ static class Formats {
             c.Style = (string)cell.Attribute("style") ?? "";
             c.Parent = (string)cell.Attribute("parent"); c.Source = (string)cell.Attribute("source"); c.Target = (string)cell.Attribute("target");
             c.Vertex = (string)cell.Attribute("vertex") == "1"; c.Edge = (string)cell.Attribute("edge") == "1";
+            if (c.Edge && string.IsNullOrEmpty(c.Id)) throw Bad("draw.io ok kimliği eksik.");
             if (!string.IsNullOrEmpty(c.Id)) cells.Add(c);
         }
         var byId = new Dictionary<string, Cell>();
-        foreach (var c in cells) if (!byId.ContainsKey(c.Id)) byId[c.Id] = c;
+        foreach (var c in cells) {
+            if (byId.ContainsKey(c.Id)) throw Bad("draw.io çiziminde yinelenen hücre kimliği var: " + c.Id);
+            byId[c.Id] = c;
+        }
 
         var chart = new Chart();
         var made = new Dictionary<string, Box>();
@@ -466,7 +470,9 @@ static class Formats {
                 if (!edgeLabels.ContainsKey(c.Parent)) edgeLabels[c.Parent] = PlainText(c.Value, html == "1");
             }
         foreach (var c in cells) {
-            if (!c.Edge || c.Source == null || c.Target == null || c.Source == c.Target || !made.ContainsKey(c.Source) || !made.ContainsKey(c.Target)) continue;
+            if (!c.Edge) continue;
+            if (c.Source == null || c.Target == null || c.Source == c.Target || !made.ContainsKey(c.Source) || !made.ContainsKey(c.Target))
+                throw Bad("draw.io çiziminde geçersiz ok bağlantısı var.");
             var st = ParseStyle(c.Style);
             string html; st.TryGetValue("html", out html);
             string label = PlainText(c.Value, html == "1");
@@ -966,6 +972,8 @@ static class Formats {
         // Same entry as the runner, so a stray note or title does not block an export that runs fine.
         public Box FindStart() {
             if (chart.Boxes.Count(b => b.Kind == Shape.Start) > 1) throw Unsupported("şemada birden fazla Başlangıç var.");
+            var start = chart.Boxes.FirstOrDefault(b => b.Kind == Shape.Start);
+            if (start != null && chart.Edges.Any(e => e.To == start.Id)) throw Unsupported("Başlangıç şekline ok gelmemeli.");
             var entry = Engine.Entry(chart);
             if (entry != null) return entry;
             throw Unsupported("tek bir başlangıç şekli bulunamadı.");
@@ -1230,7 +1238,7 @@ static class Formats {
                     if (rule.Length == 0) { if (!string.IsNullOrWhiteSpace(b.Label)) list.Add(Comment(b.Label)); return; }
                     foreach (var raw in Engine.Statements(rule)) Assignments(raw, list);
                     return;
-                case Shape.Delay: list.Add(Comment("Bekle: " + Engine.Number(b.DelaySeconds) + " sn")); return;
+                case Shape.Delay: throw Unsupported("\"" + Engine.Name(b) + "\" gecikmesi Flowgorithm'e aktarılamıyor; bekleme adımının eşdeğeri yok.");
                 case Shape.Function: FunctionStatement(b, list); return;
                 case Shape.Note: if (!string.IsNullOrWhiteSpace(b.Label)) list.Add(Comment(b.Label)); return;
                 default: return;
@@ -1255,11 +1263,7 @@ static class Formats {
                 case 0: Declare(key, "Real"); list.Add(Assignment(key, "(" + arg(0) + ") ^ (" + arg(1) + ")")); return;
                 case 1: Declare(key, "Real"); list.Add(Assignment(key, "Sqrt(" + arg(0) + ")")); return;
                 case 2: Declare(key, "Real"); list.Add(Assignment(key, "Log10(" + arg(0) + ")")); return;
-                case 5: {
-                    string v = a[0], t; bool textVar = (VarType.TryGetValue(v, out t) && t == "String") || IsTextName(v); // t[i] of a text array too
-                    if (!textVar && VarType.ContainsKey(v)) throw Unsupported(v + " bir sayı. Metnin uzunluğu metin ister."); // as LessonExamples.TextInput
-                    string text = textVar ? ToFlowExpr(v, false) : v.StartsWith("\"") || v.StartsWith("'") ? ToFlowExpr(v, false) : "\"" + v.Trim('"').Replace("\"", "'") + "\"";
-                    Declare(key, "Real"); list.Add(Assignment(key, "Len(" + text + ")")); return; }
+                case 5: Declare(key, "Real"); list.Add(Assignment(key, "Len(" + TextArgument(b, a) + ")")); return;
                 case 6: case 7: Search(type == 7, a, arg, p, key, list); return;
                 case 8: case 9: case 10: case 12: case 13: Sort(type, a, arg, p, key, list); return;
                 case 4: Upper(TextArgument(b, a), p, key, list); return;
@@ -1359,7 +1363,7 @@ static class Formats {
                 op = (inc.Groups["pre"].Success ? inc.Groups["pre"].Value : inc.Groups["post"].Value) == "++" ? "+=" : "-="; expr = "1";
             } else {
                 var m = Assign.Match(statement);
-                if (!m.Success) { list.Add(Comment(statement)); return; }
+                if (!m.Success) throw Unsupported("Geçersiz işlem: " + statement);
                 name = m.Groups["name"].Value; op = m.Groups["op"].Value; expr = m.Groups["expr"].Value;
             }
             name = FlowTarget(name);
@@ -1908,7 +1912,7 @@ static class Formats {
                 case "while": return WhileBlock(e, cx, y);
                 case "do": return DoBlock(e, cx, y);
                 case "for": return ForBlock(e, cx, y);
-                default: return One(Add(Shape.Note, cx, y, "Desteklenmeyen adım: " + e.Name.LocalName, ""));
+                default: throw Bad("Desteklenmeyen Flowgorithm adımı: " + e.Name.LocalName);
             }
         }
 
@@ -1993,10 +1997,11 @@ static class Formats {
         if (doc.Root == null || doc.Root.Name.LocalName != "flowgorithm") throw Bad("Bu dosya bir Flowgorithm (.fprg) dosyası değil.");
         FlatSpace(doc);
         var functions = doc.Root.Elements("function").ToList();
-        var main = functions.FirstOrDefault(f => string.Equals((string)f.Attribute("name"), "Main", StringComparison.OrdinalIgnoreCase)) ?? functions.FirstOrDefault();
+        var main = functions.FirstOrDefault(f => string.Equals((string)f.Attribute("name"), "Main", StringComparison.OrdinalIgnoreCase));
         // Flowgorithm 1.x/2.x files keep the program in <main> with the statements directly inside.
         var oldMain = doc.Root.Element("main");
         if (main == null && oldMain != null) main = new XElement("function", new XAttribute("name", "Main"), new XElement("body", oldMain.Elements()));
+        if (main == null) main = functions.FirstOrDefault();
         if (main == null) throw Bad("Flowgorithm dosyasında fonksiyon bulunamadı.");
         var r = new FlowReader();
         r.NoteNames(doc);

@@ -468,6 +468,7 @@ class Engine {
         Model=model;
         var explicitStarts=model.Boxes.Where(b=>b.Kind==Shape.Start).ToList();
         if(explicitStarts.Count>1)throw new FormatException("Şemada tek bir Başlangıç şekli olmalı.");
+        if(explicitStarts.Count==1 && model.Edges.Any(e=>e.To==explicitStarts[0].Id))throw new FormatException("Başlangıç şekline ok gelmemeli.");
         Current=Entry(model);
         if(Current==null)throw new FormatException("Başlangıç için tek bir giriş şekli belirle. Başlangıç şekline gelen ok olmamalı.");
     }
@@ -554,6 +555,7 @@ class Engine {
         if(model==null || model.Boxes.Count==0){list.Add(new Issue(null,"Şema boş. En az bir Başlangıç ve bir Bitiş ekle."));return list;}
         var starts=model.Boxes.Where(b=>b.Kind==Shape.Start).ToList();
         if(starts.Count>1)list.Add(new Issue(starts[1],"Birden fazla Başlangıç var. Şemada tek Başlangıç kalmalı."));
+        if(starts.Count==1 && model.Edges.Any(e=>e.To==starts[0].Id))list.Add(new Issue(starts[0],"Başlangıç şekline ok gelmemeli. O oku sil."));
         if(starts.Count==0){
             var roots=Roots(model);
             if(roots.Count==0)list.Add(new Issue(null,"Hiçbir şekil başlangıç olamıyor. Başlangıç şekline gelen oku kaldır."));

@@ -121,7 +121,7 @@ static class LessonExamples {
         if(type==OwnFormula)return Engine.ApplyCurrent(key+" = "+OwnExpression(box),numbers,texts); // as an assignment: numbers, text and true/false alike
         string[] a=Inputs(box.Settings??""); // "a;b" stays one input
         Func<int,double> num=i=>{if(i>=a.Length)throw new FormatException("Fonksiyonun girdileri eksik.");return Arithmetic.Value(a[i],numbers,texts);}; // sqrt(len(s)) reads the text s
-        Func<string> text=()=>TextInput(a[0],numbers,texts); // only the text functions read it
+        Func<string> text=()=>{if(a.Length==0||a[0].Length==0)throw new FormatException("Fonksiyonun girdileri eksik.");return TextInput(a[0],numbers,texts);}; // only the text functions read it
         double result=0;string output=null;
         switch(type){
             case 0:result=Finite(Math.Pow((double)num(0),(double)num(1)));break;
