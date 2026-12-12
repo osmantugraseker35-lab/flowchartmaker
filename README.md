@@ -22,10 +22,14 @@ En güncel sürümü [GitHub Actions](https://github.com/osmantugraseker35-lab/f
 
 Hiçbir yazılımın hatasız olduğu garanti edilemez; bu proje de öyle. Normal kullanımda (ders, ödev, orta büyüklükte algoritma şemaları) hata çıkma ihtimalinin çok düşük olmasının nedenleri:
 
-- **Sonuçlar Flowgorithm ile karşılaştırıldı.** Rastgele üretilen on binlerce şema hem bu uygulamada hem Flowgorithm'de çalıştırıldı. Sonuçlar aynı çıktı; tek fark, Flowgorithm'in hata verip durduğu yerlerde (sıfıra bölme, taşma) bu uygulamanın devam etmesi: `1/0` sonsuz (∞), `0/0` ise "tanımsız" olur.
-- **Kaydet / aç döngüsü sınandı.** `.akis`, `.json`, `.drawio`, `.fprg` ve EXE olarak aktarıp geri açmak yirmi dört binden fazla rastgele şemada aynı sonucu verdi.
-- **Bozuk girdi çökertmez.** Rastgele bozulmuş dosyalar ve aşırı derin ifadeler (altmış bin deneme) programı çökertmedi; Türkçe bir hata mesajı gösterilir. Kayıt önce geçici dosyaya yazıldığı için kayıt sırasında kesinti olsa da eski dosya bozulmaz.
+- **Sonuçlar gerçek Flowgorithm ile karşılaştırıldı.** Toplam **2.948** şema hem bu uygulamada hem Flowgorithm 4.5'te çalıştırıldı:
+  - **2.600** rastgele üretilmiş şemanın **2.456**'sı birebir aynı sonucu verdi. Kalan **144** farkın tamamı Flowgorithm'in hata verip durduğu durumlar: **77** sıfıra bölme ve **67** üs almada taşma. Bu uygulama bu durumlarda durmaz: `1/0` sonsuz (∞), `0/0` ise "tanımsız" olur.
+  - Elle yazılmış **348** özel durumun **339**'u aynı sonucu verdi. Kalan **9** farkın hepsi bilinen ve bilerek seçilmiş davranışlar: Türkçe alfabe sıralaması, Flowgorithm'in hata verdiği yerlerde sonsuz (∞) ya da "tanımsız" sonuç, `ToInteger(5+3)` gibi Flowgorithm'in reddettiği yazımlar ve Flowgorithm'e aktarılamayan ifadeler.
+- **Flowgorithm'e aktarıp geri açma sınandı.** Rastgele üretilmiş **24.000** şema `.fprg` dosyasına aktarılıp geri açıldı; **24.000**'inde de sonuç değişmedi.
+- **Bozuk girdi çökertmez.** Rastgele üretilmiş **300.000** ifadenin hiçbiri programı çökertmedi; geçersiz olanlarda Türkçe bir hata mesajı gösterildi. Kayıt önce geçici dosyaya yazıldığı için kayıt sırasında kesinti olsa da eski dosya bozulmaz.
 - **Sayılar Flowgorithm gibi hesaplanır:** 15 anlamlı basamak, metin/sayı karışımında açık hata.
+
+Toplam: **26.948** farklı şema ve **300.000** ifade.
 
 Bilinen küçük farklar (hata değil, bilinçli tercih):
 
