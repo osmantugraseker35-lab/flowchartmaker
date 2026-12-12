@@ -156,7 +156,7 @@ public class Chart {
     public static Chart Open(string file){using(var stream=File.OpenRead(file))return Read(stream);}
     public static Chart Read(Stream stream) {
         // CheckCharacters off: files saved before the fix may hold &#xB;; Sanitize cleans it after reading.
-        var opt = new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersInDocument = 10000000, CheckCharacters = false };
+        var opt = new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersInDocument = MaxDocument, CheckCharacters = false };
         try {
             using (var reader = XmlReader.Create(stream, opt)) {
                 var d = (Chart)Ser.Deserialize(reader); if (d == null) throw new InvalidDataException("Bu dosya bir akış şeması değil ya da bozuk.\nflowchartmakerots .akis dosyalarını açar."); // <Chart xsi:nil="true"/>
@@ -175,7 +175,13 @@ public class Chart {
             if (File.Exists(file)) File.Replace(tmp, file, null); else File.Move(tmp, file);
         } finally { if (File.Exists(tmp)) File.Delete(tmp); }
     }
-    public void Save(string file) { Sanitize(); Atomic(file, s => Ser.Serialize(s, this)); }
+    // Pictures of up to 1 MB each make big files: what is saved must stay small enough to open again.
+    const int MaxDocument = 64000000;
+    public void Save(string file) {
+        byte[] data = ToBytes();
+        if (data.Length > MaxDocument) throw new InvalidDataException("Şema çok büyük (en fazla 64 MB). Görsellerin bir kısmını kaldır ya da küçült.");
+        Atomic(file, s => s.Write(data, 0, data.Length));
+    }
 }
 
 static class Style {

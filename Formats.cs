@@ -1823,6 +1823,7 @@ static class Formats {
                     string text = v + " = " + ex; return One(Add(Shape.Process, cx, y, text, text)); }
                 case "input": {
                     string v = (string)e.Attribute("variable") ?? "sayi"; string t; types.TryGetValue(v, out t);
+                    if (t == null && v.IndexOf('[') > 0 && intArrays.Contains(v.Substring(0, v.IndexOf('[')).Trim())) t = "Integer"; // a[i] of an Integer array asks for a whole number
                     if (t == null && v.IndexOf('[') > 0 && textArrays.Contains(v.Substring(0, v.IndexOf('[')).Trim())) t = "String"; // element of a text array
                     var b = Add(Shape.Data, cx, y, v + " değerini gir", v);
                     if (string.Equals(t, "String", StringComparison.OrdinalIgnoreCase)) b.ActionId = "text";

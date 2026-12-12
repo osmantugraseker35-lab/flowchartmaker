@@ -541,7 +541,8 @@ class Editor:Form {
     }
     void OpenFile(string path){
         if(!File.Exists(path))return;
-        try{var chart=Formats.Load(path);if(Confirm()){if(Formats.IsNative(path))LoadChart(chart,path,"");else{LoadChart(chart,null,Path.GetFileNameWithoutExtension(path));dirty=true;RefreshState();}}}
+        if(!Confirm())return; // first save: reopening the same file then reads what was just saved
+        try{var chart=Formats.Load(path);{if(Formats.IsNative(path))LoadChart(chart,path,"");else{LoadChart(chart,null,Path.GetFileNameWithoutExtension(path));dirty=true;RefreshState();}}}
         catch(Exception ex){Error("Şema açılamadı.",ex);}
     }
     void OpenDialog(){using(var d=new OpenFileDialog{Filter=Formats.OpenFilter})if(d.ShowDialog(this)==DialogResult.OK)OpenFile(d.FileName);}

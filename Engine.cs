@@ -42,7 +42,8 @@ class Arithmetic {
     double Power(){double value=Atom();if(Take('^')){if(++depth>48)throw new FormatException("İfade çok derin.");double e=Power();depth--;double r=Math.Pow((double)value,(double)e);value=R(r);}return value;} // 10 ^ 400 is ∞
     public static string ElementKey(string name,double at){
         at=Math.Truncate(at); // a[2.5] is a[2], as in Flowgorithm
-        if(at<0)throw new FormatException(name+"[ ] için sıfır veya pozitif tam sayı konumu gerekir.");
+        if(at<0||double.IsNaN(at)||double.IsInfinity(at))throw new FormatException(name+"[ ] için sıfır veya pozitif tam sayı konumu gerekir."); // a[0/0] has no element
+        if(at>=int.MaxValue)throw new FormatException(name+"["+Engine.Number(at)+"]: konum çok büyük.");
         return name+"["+Engine.Number(at)+"]";
     }
     static double ElementValue(string name,double at,Dictionary<string,double> variables){
@@ -351,7 +352,8 @@ class Engine {
             string from=args.Substring(0,comma).Trim(),src;if(texts==null||!TextOf(from,numbers,texts,out src))throw new FormatException("Char() için metin gerekir: "+from); // t[i], s + "x" too
             double at=Math.Truncate(Arithmetic.Value(args.Substring(comma+1),numbers,texts));if(at<0||at>=src.Length||at!=Math.Truncate(at))throw new FormatException("Char(): konum metnin dışında ("+Number(at)+").");return src[(int)at].ToString();} // Char(s, 0.25) is Char(s, 0), as in Flowgorithm
         m=whole?ToCharCall.Match(p):Match.Empty;if(m.Success){double code=Arithmetic.Value(m.Groups["v"].Value,numbers,texts);if(code<0||code>65535||code!=Math.Truncate(code))throw new FormatException("ToChar(): geçersiz karakter kodu.");return ((char)(int)code).ToString();}
-        m=whole?ToFixedCall.Match(p):Match.Empty;if(m.Success)return FixedText(Arithmetic.Value(m.Groups["v"].Value,numbers,texts),Arithmetic.Value(m.Groups["d"].Value,numbers,texts)); // ToFixed(2.5, 2) shows "2,50"
+        m=whole?ToFixedCall.Match(p):Match.Empty;if(m.Success){string args=m.Groups["a"].Value;int comma=TopComma(args);if(comma<0)throw new FormatException("ToFixed(sayı, basamak) iki girdi ister."); // ToFixed(3, (2)): the comma outside brackets
+            return FixedText(Arithmetic.Value(args.Substring(0,comma),numbers,texts),Arithmetic.Value(args.Substring(comma+1),numbers,texts));} // ToFixed(2.5, 2) shows "2,50"
         string elementText=ElementText(p,numbers,texts);if(elementText!=null)return elementText;
         if(String.Equals(p,"true",StringComparison.OrdinalIgnoreCase)||String.Equals(p,"false",StringComparison.OrdinalIgnoreCase))return p.ToLowerInvariant();
         if(Arithmetic.IsBoolean(p))return Arithmetic.Compare(p,numbers,texts)?"true":"false";
@@ -360,7 +362,7 @@ class Engine {
         return Number(Arithmetic.Value(p,numbers,texts));
     }
     // In output and joined text ToFixed(x, d) is text with exactly d decimals, as in Flowgorithm; on its own in a calculation it stays a rounded number.
-    static readonly Regex ToFixedCall=new Regex(@"^tofixed\s*\((?<v>.+),(?<d>[^,()]+)\)$",RegexOptions.IgnoreCase|RegexOptions.CultureInvariant);
+    static readonly Regex ToFixedCall=new Regex(@"^tofixed\s*\((?<a>.+,.+)\)$",RegexOptions.IgnoreCase|RegexOptions.CultureInvariant);
     static string FixedText(double v,double digits){
         int d=Arithmetic.Places(digits);if(d<0){v=Arithmetic.Round(v,d);d=0;}string format="F"+d;
         if(double.IsInfinity(v))return Number(v);
@@ -441,7 +443,7 @@ class Engine {
             int at;if(key.Length>prefix.Length+1 && key.StartsWith(prefix,StringComparison.OrdinalIgnoreCase) && key.EndsWith("]") && int.TryParse(key.Substring(prefix.Length,key.Length-prefix.Length-1),NumberStyles.None,CultureInfo.InvariantCulture,out at))last=Math.Max(last,at);
         }
         if(last<0)throw new FormatException("Size("+name+"): "+name+" bir dizi değil ya da henüz elemanı yok.");
-        return last+1;
+        return (double)last+1;
     }
     // A function result written into a declared Integer/Boolean keeps that type, as an assignment would.
     internal static double FitCurrent(string name,double v){return Fit(name,v,current);}
