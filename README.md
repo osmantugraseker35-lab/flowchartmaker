@@ -18,6 +18,23 @@ En güncel sürümü [GitHub Actions](https://github.com/osmantugraseker35-lab/f
 - Flowgorithm dosyalarındaki tam sayı (Integer) ve mantıksal (Boolean) değişkenler, diziler, kullanıcı fonksiyonları, `for` / `while` / `do` döngüleri ve `sqrt`, `len`, `Size`, `Sgn`, `Arcsin`, `Arccos`, `Arctan`, `ToFixed` (çıktıda `ToFixed(3, 2)` → `3,00`), `ToInteger` / `ToReal` (metinden sayıya), `Char`, `ToString` gibi hazır fonksiyonlar çalışır. Kendini çağıran (özyinelemeli) fonksiyonlar desteklenmez.
 - Flowgorithm'e aktarırken Flowgorithm'de olmayan `floor`, `ceiling`, `round`, `sign`, `exp`, `tekmi` / `ciftmi` onun fonksiyonlarıyla aynı sonucu verecek biçimde yazılır; `x <<= n` çarpmaya çevrilir. Flowgorithm'de bit işlemi olmadığından `>>=`, `&=`, `|=`, `^=` içeren şemalar aktarılmaz.
 
+## Hatalar ve güvenilirlik
+
+Hiçbir yazılımın hatasız olduğu garanti edilemez; bu proje de öyle. Normal kullanımda (ders, ödev, orta büyüklükte algoritma şemaları) hata çıkma ihtimalinin çok düşük olmasının nedenleri:
+
+- **Sonuçlar Flowgorithm ile karşılaştırıldı.** Rastgele üretilen on binlerce şema hem bu uygulamada hem Flowgorithm'de çalıştırıldı. Sonuçlar aynı çıktı; tek fark, Flowgorithm'in hata verip durduğu yerlerde (sıfıra bölme, taşma) bu uygulamanın devam etmesi: `1/0` sonsuz (∞), `0/0` ise "tanımsız" olur.
+- **Kaydet / aç döngüsü sınandı.** `.akis`, `.json`, `.drawio`, `.fprg` ve EXE olarak aktarıp geri açmak yirmi dört binden fazla rastgele şemada aynı sonucu verdi.
+- **Bozuk girdi çökertmez.** Rastgele bozulmuş dosyalar ve aşırı derin ifadeler (altmış bin deneme) programı çökertmedi; Türkçe bir hata mesajı gösterilir. Kayıt önce geçici dosyaya yazıldığı için kayıt sırasında kesinti olsa da eski dosya bozulmaz.
+- **Sayılar Flowgorithm gibi hesaplanır:** 15 anlamlı basamak, metin/sayı karışımında açık hata.
+
+Bilinen küçük farklar (hata değil, bilinçli tercih):
+
+- Sayılar ekranda Türkçe biçimiyle, virgülle yazılır (`2,5`).
+- Metinler `<` / `>` ile Türk alfabesine göre sıralanır; Flowgorithm İngilizce sırayı kullanır.
+- `ToInteger(5+3)` hata vermez, `8` döner.
+
+Bu testlerin kodu bu depoda yoktur; geliştirme makinesinde çalıştırıldı. Binlerce şekilli çok büyük şemalarda hız ölçülmedi, bu durumlarda en kötü ihtimalle yavaşlama beklenir. Bir hata bulursan [Issues](https://github.com/osmantugraseker35-lab/flowchartmaker/issues) bölümünden bildirebilirsin.
+
 ## Kaynaktan derleme
 
 Windows'ta .NET 10 SDK ile:

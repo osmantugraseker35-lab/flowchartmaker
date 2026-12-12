@@ -119,7 +119,21 @@ class Board:Control {
         if(bottom>Height){oy-=bottom-Height+16;moved=true;}
         if(moved)UpdateState();
     }
-    public void ScaleAt(float factor,Point at){PointF p=World(at);Zoom=Math.Max(.02f,Math.Min(4,Zoom*factor));ox=at.X-p.X*Zoom;oy=at.Y-p.Y*Zoom;UpdateState();}
+    // Zooming in the middle of a drag keeps the grabbed shape (or handle, or canvas point) under the mouse:
+    // the drag anchors are screen positions at the old zoom, so they are taken again at the new one.
+    public void ScaleAt(float factor,Point at){
+        PointF p=World(at),before=World(last),anchor=World(start);float oldZoom=Zoom;
+        Zoom=Math.Max(.02f,Math.Min(4,Zoom*factor));ox=at.X-p.X*Zoom;oy=at.Y-p.Y*Zoom;
+        if(Zoom!=oldZoom)Reanchor(before,anchor);
+        UpdateState();
+    }
+    void Reanchor(PointF before,PointF anchor){
+        PointF now=World(last);float sx=now.X-before.X,sy=now.Y-before.Y;
+        if(dragging){foreach(var s in Sel)dragFrom[s.Id]=new PointF(s.X+sx,s.Y+sy);start=last;}
+        else if(resizing && resized!=null){var b=resized.Bounds();startBounds=new RectangleF(b.X+sx,b.Y+sy,b.Width,b.Height);start=last;}
+        else if(panning){panFrom=new PointF(ox,oy);start=last;}
+        else if(rubber)start=new Point((int)Math.Round(ox+anchor.X*Zoom),(int)Math.Round(oy+anchor.Y*Zoom));
+    }
     protected override void OnMouseWheel(MouseEventArgs e){base.OnMouseWheel(e);ScaleAt((float)Math.Pow(1.15,e.Delta/120.0),e.Location);}
 
     public static PointF Boundary(Shape kind,RectangleF from,RectangleF to){
@@ -229,7 +243,7 @@ class Board:Control {
     }
 
     protected override void OnMouseDown(MouseEventArgs e){
-        base.OnMouseDown(e);Focus();start=e.Location;moved=false;
+        base.OnMouseDown(e);Focus();start=last=e.Location;moved=false;
         if(e.Button==MouseButtons.Middle){panning=true;Capture=true;panFrom=new PointF(ox,oy);Cursor=Cursors.SizeAll;return;}
         if(ReadOnly)return;
         var p=World(e.Location);
