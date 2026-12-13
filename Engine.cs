@@ -31,10 +31,16 @@ class Arithmetic {
     // Flowgorithm keeps 15 significant digits of every number it makes (a literal, a result, a function value) and compares
     // them exactly: 0.1 + 0.2 - 0.3 is 0 and 1 / 3 * 3 == 1 is false there, and so here (tried in Flowgorithm 4.5).
     internal const double MaxExactInteger=9007199254740991d;
+    // 2^53 itself is exact. Keep it for intermediate results such as 2^53 - 1.
+    // For user input, stop one earlier because 2^53 + 1 rounds to 2^53.
+    internal static bool ExactResult(double v)=>Math.Abs(v)<=MaxExactInteger+1 && v==Math.Truncate(v);
     internal static double R(double v){
         // A decimal formatting round trip would change the last digit of exact 16-digit integers.
-        if((Math.Abs(v)<=MaxExactInteger && v==Math.Truncate(v)) || !double.IsFinite(v))return v;
-        return double.Parse(v.ToString("G15",CultureInfo.InvariantCulture),NumberStyles.Float,CultureInfo.InvariantCulture);} // inside an expression too, as Flowgorithm stops // ∞ and tanımsız are values, as in JavaScript
+        if(ExactResult(v) || !double.IsFinite(v))return v;
+        double rounded=double.Parse(v.ToString("G15",CultureInfo.InvariantCulture),NumberStyles.Float,CultureInfo.InvariantCulture);
+        // Near double.MaxValue rounding to 15 digits can cross the finite range.
+        return double.IsFinite(rounded)?rounded:v;
+    }
     double Sum(){double value=Product();while(true){if(Take('+'))value=R(value+Product());else if(Take('-'))value=R(value-Product());else return value;}}
     double Product(){double value=Power();while(true){
         if(Take('*'))value=R(value*Power());
@@ -196,7 +202,7 @@ class Arithmetic {
     }
     static readonly Regex Logical=new Regex(@"==|!=|<>|>=|<=|>|<|=|&&|\|\||^\s*!|^\s*(true|false|doğru|yanlış)\s*$",RegexOptions.IgnoreCase|RegexOptions.CultureInvariant);
     internal static bool IsLogical(string part){return Logical.IsMatch(part);}
-    static string Bare(string part){part=part.Trim();for(string u=Unwrap(part);u!=part;u=Unwrap(part))part=u.Trim();return part;}
+    internal static string Bare(string part){part=part.Trim();for(string u=Unwrap(part);u!=part;u=Unwrap(part))part=u.Trim();return part;}
     // a condition at its own level, as Condition reads it: (x > 1), !f, true; not abs(a<b), whose comparison is inside a call
     static bool IsConditionText(string part){part=Bare(part);
         if(Regex.IsMatch(part,@"^!(?!=)")||Regex.IsMatch(part,@"^(true|false|doğru|yanlış)$",RegexOptions.IgnoreCase|RegexOptions.CultureInvariant))return true;
@@ -356,7 +362,7 @@ class Engine {
         var m=whole?ToStringCall.Match(p):Match.Empty;
         if(m.Success){
             string arg=m.Groups["v"].Value.Trim();
-            if(ReadBoolean(arg,out bool flag))return flag?"true":"false";
+            if(ReadBoolean(Arithmetic.Bare(arg),out bool flag))return flag?"true":"false";
             return Piece(arg,numbers,texts);
         }
         m=whole?CharCall.Match(p):Match.Empty;
@@ -470,8 +476,8 @@ class Engine {
         if(double.IsNaN(value))return "tanımsız";if(double.IsInfinity(value))return value>0?"∞":"-∞";
         if(value==0)return "0"; // also -0
         // Preserve all digits of a safe integer. Format other values at 15 significant digits.
-        if(value==Math.Truncate(value) && Math.Abs(value)<=Arithmetic.MaxExactInteger)return ((long)value).ToString(CultureInfo.InvariantCulture);
-        return value.ToString("G15",Turkish);
+        if(Arithmetic.ExactResult(value))return ((long)value).ToString(CultureInfo.InvariantCulture);
+        return value.ToString(Math.Abs(value)>=1e308?"R":"G15",Turkish);
     }
     public Engine(Chart model){
         Model=model;
@@ -752,7 +758,7 @@ class Engine {
     }
     string Render(string text){
         string head,expr;
-        if(!SplitCalculation(text,p=>IsTextPiece(p)||IsBooleanVarIn(Types,p),out head,out expr))return Interpolate(text);
+        if(!SplitCalculation(text,IsTextPiece,out head,out expr))return Interpolate(text);
         double value;
         try{value=Arithmetic.Value(expr,Variables,TextValues);}
         catch(MathError){throw;} // {a}/{b} with b = 0 stops, as in Flowgorithm, instead of printing the text
@@ -762,8 +768,8 @@ class Engine {
     }
     // A placeholder whose value is text ("ad", "isimler[0]", "Ali", ToString(x)) is never calculated.
     bool IsTextPiece(string p){
-        p=p.Trim();
-        if(Engine.IsQuoted(p))return true;
+        p=Arithmetic.Bare(p);
+        if(Engine.IsQuoted(p) || IsBooleanVarIn(Types,p))return true;
         if(TextValues.ContainsKey(p) || IsTextCall(p))return true;
         try{return ElementText(p,Variables,TextValues)!=null;}catch(FormatException){return true;}
     }

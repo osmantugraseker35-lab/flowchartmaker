@@ -11,7 +11,7 @@ using System.Reflection;
 [assembly:AssemblyTitle("flowchartmakerots")]
 [assembly:AssemblyProduct("flowchartmakerots")]
 [assembly:AssemblyDescription("Türkçe akış şeması düzenleyicisi")]
-[assembly:AssemblyVersion("3.1.1.0")]
+[assembly:AssemblyVersion("3.1.2.0")]
 [assembly:System.Runtime.Versioning.SupportedOSPlatform("windows6.1")]
 
 namespace Akis {

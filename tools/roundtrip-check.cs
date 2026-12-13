@@ -88,6 +88,11 @@ static class RoundTripCheck {
             throw new Exception("Geçersiz tam sayı kabul edildi: " + raw);
         }
 
+        var freeInput = Make("", "x", "{x}", Shape.Data, "number");
+        string largest = "17976931348623157" + new string('0', 292);
+        Expect(Execute(freeInput, largest), "1,7976931348623157E+308", "Sonlu sayı");
+        if (Engine.ReadNumber(new string('9', 309), out _)) throw new Exception("Sayı aralığı aşıldı.");
+
         void Test(Chart chart, string expected) {
             Expect(Execute(chart), expected, chart.Boxes[^2].Rule);
             Compare(chart, expected, chart.Boxes[^2].Rule);
@@ -106,6 +111,12 @@ static class RoundTripCheck {
             using var data = new MemoryStream(Encoding.UTF8.GetBytes("<flowgorithm><main>" + body + "</main></flowgorithm>"));
             return Formats.ReadFprg(data);
         }
+        Test(Make("", "x=2^53-1", "{x}"), "9007199254740991");
+        Test(Make("", "x=-(2^53)+1", "{x}"), "-9007199254740991");
+        Test(Make("", null, "{(true)} / {((false))}"), "true / false");
+        Test(Make("", "s=ToString(((doğru)))", "{s}"), "true");
+        Test(Make("ok:Boolean=true", null, "D = {(ok)} * 2"), "D = true * 2");
+        Test(Make("x=3", null, "D = {(ToFixed(x,2))} * 2"), "D = 3,00 * 2");
         var nested = Flow("<if expression='True'><then><declare name='x' type='Integer' array='False' size=''/>" +
                           "<assign variable='x' expression='5/2'/><output expression='x' newline='True'/></then><else/></if>");
         Test(nested, "2");
@@ -202,12 +213,42 @@ static class RoundTripCheck {
         Console.WriteLine($"PASS {expressions.Count * FormatsToCheck.Length} round trips");
     }
 
+
+    static void GroupedExpressions() {
+        const string settings = "x=3;foo=\"Merhaba\";bar=\"5\";ok:Boolean=true;a[3]:Boolean=true";
+        string[] operands = { "x", "x+1", "x*2", "x % 3", "x == 0", "(x == 0)", "true", "(true)", "(foo)", "(x)",
+                              "(bar)", "(ok)", "!ok", "(a[0])", "Size(a)", "'Ada'", "('Ada')", "ToString(false)",
+                              "ToString(ok)", "ToString(1==2)", "ok and ok", "(x < 4)", "(true and false)", "Size(a)+1",
+                              "int(2.5)", "ToFixed(x,2)", "(ToFixed(x,2))", "\"Brace }\"", "'x{y}'", "x>1 && x<5", "(x>1 && x<5)" };
+        string[] display = { "{#}", "D = {#} * 2", "D = {#} + {x}", "D = {#} - {x}", "{#} / {#}", "{#} → {#}",
+                             "A = {#} = {ok}", "{#}  +  {ok}", "{#} & {foo}" };
+        string[] assignment = { "\"test\" & #", "# & \"test\"", "\"test\" + #", "# + \"test\"", "# + #", "ToString(#)",
+                                "ToString(#) & \"!\"", "(#) & (x)", "(#) + (foo)", "\"\" & # & \"X\"", "\"a;=\" & #",
+                                "\"O'Neil\" + #", "(#) & (ok)", "(#) + (ok)", "#" };
+        int count = 0;
+        void Check(string value, bool output) {
+            var chart = output ? Make(settings, null, value) : Make(settings, "out=" + value, "{out}");
+            string result;
+            try { result = Execute(chart); }
+            catch (FormatException) { return; }
+            Compare(chart, result, value);
+            count++;
+        }
+        foreach (var operand in operands) {
+            foreach (var template in display) Check(template.Replace("#", operand), true);
+            foreach (var template in assignment) Check(template.Replace("#", operand), false);
+        }
+        if (count != 646) throw new Exception("Parantezli ifade sayısı: " + count);
+        Console.WriteLine($"PASS grouped expressions: {count} x {FormatsToCheck.Length}");
+    }
+
     public static void Run() {
         var culture = CultureInfo.CurrentCulture;
         try {
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("tr-TR");
             Regressions();
             Matrix();
+            GroupedExpressions();
         } finally {
             CultureInfo.CurrentCulture = culture;
         }

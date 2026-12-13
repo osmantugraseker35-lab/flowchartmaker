@@ -757,11 +757,6 @@ static class Formats {
         }
         return sb.ToString();
     }
-    static string Ungroup(string p) {
-        p = p.Trim();
-        for (string inner = Arithmetic.Unwrap(p); inner != p; inner = Arithmetic.Unwrap(p)) p = inner.Trim();
-        return p;
-    }
     static string ConcatPart(string seg) {
         string lead = Regex.Match(seg, @"^[\s!]*").Value; string rest = seg.Substring(lead.Length);
         string trail = Regex.Match(rest, @"\s*$").Value; string core = rest.Substring(0, rest.Length - trail.Length);
@@ -772,6 +767,9 @@ static class Formats {
             var call = Regex.Match(core, @"^[\p{L}_][\p{L}\p{Nd}_]*\s*\(");
             if (!call.Success || Closing(core, call.Length - 1) != core.Length - 1) return lead + ConcatCalls(core) + trail; // len("42" + s) - 1
             var args = new List<string>(); var a = new StringBuilder(); char q = '\0'; int lv = 0; string inner = core.Substring(call.Length, core.Length - call.Length - 1);
+            if (call.Value.TrimEnd('(').TrimEnd().Equals("ToString", StringComparison.OrdinalIgnoreCase) &&
+                Engine.ReadBoolean(Arithmetic.Bare(inner), out bool flag))
+                return lead + (flag ? "\"true\"" : "\"false\"") + trail;
             foreach (char c in inner) {
                 if ((c == '"' || c == '\'') && (q == '\0' || q == c)) q = q == '\0' ? c : '\0';
                 else if (q == '\0') { if (c == '(' || c == '[') lv++; else if (c == ')' || c == ']') lv--; else if (c == ',' && lv == 0) { args.Add(a.ToString()); a.Clear(); continue; } }
@@ -783,7 +781,7 @@ static class Formats {
         if (parts.Any(p => p.Length == 0) || (!HasJoin(core) && !parts.Any(IsTextPart))) return seg;
         return lead + string.Join(" & ", parts.Select(p => {
             // Text joins use words for Boolean literals. Arithmetic still uses 1 and 0.
-            string bare = Ungroup(p);
+            string bare = Arithmetic.Bare(p);
             if (bare.Equals("true", StringComparison.OrdinalIgnoreCase)) return "\"true\"";
             if (bare.Equals("false", StringComparison.OrdinalIgnoreCase)) return "\"false\"";
             return SimplePart(p) ? ConcatPart(p) : "(" + Concat(p) + ")";
@@ -943,7 +941,7 @@ static class Formats {
         Func<string, string> lit = t => FlowString(Engine.ShowEscapes(t));
         foreach (Match m in Regex.Matches(text, @"\{([^{}]+)\}")) {
             if (m.Index > pos) parts.Add(lit(text.Substring(pos, m.Index - pos)));
-            string piece = m.Groups[1].Value.Trim(); // as Engine.Piece reads it: true and false are words there, not 1 and 0
+            string piece = Arithmetic.Bare(m.Groups[1].Value); // as Engine.Piece reads it: true and false are words there, not 1 and 0
             if (Regex.IsMatch(piece, "^(?:true|false)$", RegexOptions.IgnoreCase)) parts.Add(piece.Equals("true", StringComparison.OrdinalIgnoreCase) ? "True" : "False");
             else if (truth != null && Arithmetic.IsBoolean(piece)) { string t = truth(piece); parts.Add(Regex.IsMatch(t, @"^[\p{L}_][\p{L}\p{Nd}_]*$") ? t : "(" + t + ")"); } // in brackets: & binds closer than ==; a Boolean of Guard reads back as one
             else parts.Add(ToFlowExpr(m.Groups[1].Value));
@@ -975,7 +973,7 @@ static class Formats {
         string FreshPrefix(string stem) { for (int n = 1; ; n++) { string p = stem + n + "_"; if (!used.Any(u => u.StartsWith(p, StringComparison.OrdinalIgnoreCase))) { used.Add(p); return p; } } }
         // A placeholder the runner shows as text (or true/false), so it is never part of a calculation.
         bool IsTextPiece(string p) {
-            p = Ungroup(p); string t;
+            p = Arithmetic.Bare(p); string t;
             if (IsTextExpr(p)) return true;
             // Comparisons cannot be inserted into arithmetic. Parity functions also have a numeric form.
             if (Arithmetic.IsBoolean(p) && !(Engine.WholeCall(p) && Regex.IsMatch(p, @"^(?:tekmi|ciftmi)\(", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))) return true;

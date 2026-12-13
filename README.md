@@ -6,6 +6,12 @@ Windows için Türkçe akış şeması düzenleyicisi. Akış çiz, adım adım 
 
 En güncel sürümü [GitHub Actions](https://github.com/osmantugraseker35-lab/flowchartmaker/actions/workflows/windows.yml) sayfasında son başarılı çalıştırmanın **flowchartmakerots-win-x64** paketinden indir. EXE .NET çalışma zamanını içerir.
 
+## 3.1.2 sürümü
+
+- `2^53 - 1` işlemi artık `9007199254740991` sonucunu verir. Çok büyük sonlu sayılar yuvarlama sırasında sonsuza dönüşmez.
+- Parantezli mantıksal değerler ve `ToFixed` ifadeleri için 646 ek örnek dört dosya biçiminde sınandı. `.fprg` ile yapılan ilk denemede bulunan 17 çıktı farkı düzeltildi.
+- İki test grubunda her biçim için 5.325 deneme yapıldı. Toplam 21.300 karşılaştırmada son çıktı değişmedi ve yeniden çalıştırma hatası görülmedi.
+
 ## 3.1.1 sürümü
 
 - Çift/tek örneğinde ve **Tam sayı iste** adımında −9.007.199.254.740.991 ile 9.007.199.254.740.991 arasındaki tam sayıları binlik ayırıcı olmadan girebilirsin. Örneğin `9007199254740991` için sonuç **Tek** olur. Aralık dışındaki ve kesirli girdiler açıklamalı uyarı verir.
