@@ -45,6 +45,20 @@ Bilinen küçük farklar (hata değil, bilinçli tercih):
 
 Bu testlerin kodu bu depoda yoktur; geliştirme makinesinde çalıştırıldı. Binlerce şekilli çok büyük şemalarda hız ölçülmedi, bu durumlarda en kötü ihtimalle yavaşlama beklenir. Bir hata bulursan [Issues](https://github.com/osmantugraseker35-lab/flowchartmaker/issues) bölümünden bildirebilirsin.
 
+## Son sürüm ek denetimi
+
+`main` dalındaki `b2410a1` sürümü ayrıca temiz bir çalışma kopyasında denetlendi.
+
+- Ana proje .NET 10 ile derlendi: **0 hata**. CA1416 uyarıları Windows Forms ve GDI+ API'lerinin Windows'a özel olmasından kaynaklanır.
+- `tools/validation-check.cs` denetimi başarıyla tamamlandı: **37/37 kontrol**.
+- GitHub örnekleri, önceki GitHub örnek arşivi ve yerel gerçek örnek klasörleri birlikte tarandı. **826 dosya** bulundu; boş ve aynı içerikli dosyalar çıkarılınca **818 benzersiz dosya** kaldı.
+- Bu toplu koşuda sonuçlar şöyle sınıflandırıldı: **671 PASS**, **56 INFINITE_OR_LIMIT**, **54 LOAD_ERROR**, **37 STEP_ERROR**.
+- Çalıştırma girdileri dosya dışından istenince sayılar için `5`, Boolean değerler için `true`, metinler için `test` kullanıldı.
+- `INFINITE_OR_LIMIT`, 100.000 adımda bitmeyen veya verilen girdinin çıkış koşulunu sağlamadığı akışları gösterir. Bu kayıtlar otomatik olarak uygulama hatası sayılmadı; kaynak dosya ve algoritma ayrıca incelenmelidir.
+- Desteklenmeyen Flowgorithm adımları (`breakpoint`, dosya I/O adımları ve benzeri) sessizce yok sayılmıyor; açık hata olarak raporlanıyor.
+- Çok uzaklaştırılmış görünümde okların ekranı çapraz keserek şekillerden kopuk görünmesi ayrıca bildirilen görsel hata olarak kayıt altına alındı.
+- Gerçek Flowgorithm 4.5 yürütücüsüyle tam otomatik çıktı karşılaştırması için reflection tabanlı bir deneme yapıldı. Flowgorithm'in GUI yürütme katmanı toplu sürücüden kararlı sonuç vermediği için bu karşılaştırma tamamlanmış test sonucu olarak sayılmıyor.
+
 ## Kaynaktan derleme
 
 Windows'ta .NET 10 SDK ile:
