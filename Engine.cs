@@ -30,7 +30,11 @@ class Arithmetic {
     bool Take(char c){Space();if(pos>=text.Length || text[pos]!=c)return false;pos++;return true;}
     // Flowgorithm keeps 15 significant digits of every number it makes (a literal, a result, a function value) and compares
     // them exactly: 0.1 + 0.2 - 0.3 is 0 and 1 / 3 * 3 == 1 is false there, and so here (tried in Flowgorithm 4.5).
-    internal static double R(double v){if(v==0||double.IsInfinity(v)||double.IsNaN(v))return v;return double.Parse(v.ToString("G15",CultureInfo.InvariantCulture),NumberStyles.Float,CultureInfo.InvariantCulture);} // inside an expression too, as Flowgorithm stops // ∞ and tanımsız are values, as in JavaScript
+    internal const double MaxExactInteger=9007199254740991d;
+    internal static double R(double v){
+        // A decimal formatting round trip would change the last digit of exact 16-digit integers.
+        if((Math.Abs(v)<=MaxExactInteger && v==Math.Truncate(v)) || !double.IsFinite(v))return v;
+        return double.Parse(v.ToString("G15",CultureInfo.InvariantCulture),NumberStyles.Float,CultureInfo.InvariantCulture);} // inside an expression too, as Flowgorithm stops // ∞ and tanımsız are values, as in JavaScript
     double Sum(){double value=Product();while(true){if(Take('+'))value=R(value+Product());else if(Take('-'))value=R(value-Product());else return value;}}
     double Product(){double value=Power();while(true){
         if(Take('*'))value=R(value*Power());
@@ -349,7 +353,12 @@ class Engine {
         p=p.Trim();string t=TextOf(p,texts);if(t!=null)return t;
         string unwrapped=Arithmetic.Unwrap(p);if(unwrapped!=p)return Piece(unwrapped,numbers,texts); // ("a"), (s), (f)
         bool whole=WholeCall(p);
-        var m=whole?ToStringCall.Match(p):Match.Empty;if(m.Success)return Piece(m.Groups["v"].Value,numbers,texts);
+        var m=whole?ToStringCall.Match(p):Match.Empty;
+        if(m.Success){
+            string arg=m.Groups["v"].Value.Trim();
+            if(ReadBoolean(arg,out bool flag))return flag?"true":"false";
+            return Piece(arg,numbers,texts);
+        }
         m=whole?CharCall.Match(p):Match.Empty;
         if(m.Success){string args=m.Groups["a"].Value;int comma=TopComma(args);if(comma<0)throw new FormatException("Char(metin, konum) iki girdi ister.");
             string from=args.Substring(0,comma).Trim(),src;if(texts==null||!TextOf(from,numbers,texts,out src))throw new FormatException("Char() için metin gerekir: "+from); // t[i], s + "x" too
@@ -460,8 +469,8 @@ class Engine {
     public static string Number(double value){
         if(double.IsNaN(value))return "tanımsız";if(double.IsInfinity(value))return value>0?"∞":"-∞";
         if(value==0)return "0"; // also -0
-        // 15 digits, as Flowgorithm prints a Real: 20! is 2,43290200817664E+18 there (a whole number below 1E+15 prints in full anyway)
-        if(value==Math.Truncate(value) && Math.Abs(value)<1e15)return ((long)value).ToString(CultureInfo.InvariantCulture);
+        // Preserve all digits of a safe integer. Format other values at 15 significant digits.
+        if(value==Math.Truncate(value) && Math.Abs(value)<=Arithmetic.MaxExactInteger)return ((long)value).ToString(CultureInfo.InvariantCulture);
         return value.ToString("G15",Turkish);
     }
     public Engine(Chart model){
@@ -593,7 +602,7 @@ class Engine {
             var seen=new HashSet<string>{entry.Id};var queue=new Queue<Box>();queue.Enqueue(entry);
             while(queue.Count>0){var cur=queue.Dequeue();foreach(var e in model.Edges){Box next;if(e.From==cur.Id && seen.Add(e.To) && byId.TryGetValue(e.To,out next))queue.Enqueue(next);}}
             // shapes from which no arrow path leads to an End: a loop with no way out never finishes
-            var ends=new HashSet<string>(model.Boxes.Where(b=>b.Kind==Shape.End||b.Kind==Shape.Terminal||!model.Edges.Any(e=>e.From==b.Id)).Select(b=>b.Id));
+            var ends=new HashSet<string>(model.Boxes.Where(b=>b.Kind==Shape.End||!model.Edges.Any(e=>e.From==b.Id)).Select(b=>b.Id));
             for(bool grew=true;grew;){grew=false;foreach(var e in model.Edges)if(ends.Contains(e.To)&&ends.Add(e.From))grew=true;}
             bool loopReported=false;
             foreach(var b in model.Boxes){
@@ -614,6 +623,12 @@ class Engine {
         bool flag;if(ReadBoolean(v,out flag)){number=flag?1:0;return;}
         if(!ReadNumber(v,out number))throw new FormatException(array+"[] dizisinin başlangıç değeri bir sayı, metin ya da true/false olmalı: "+v);
         number=Arithmetic.R(number);
+    }
+    internal const string IntegerInputHint="±9.007.199.254.740.991 aralığında tam sayı gir.";
+    internal static bool ExactIntegerInput(string raw,double number){
+        if(Math.Abs(number)>Arithmetic.MaxExactInteger || Math.Truncate(number)!=number)return false;
+        // A tiny non-zero fraction can disappear even while parsing the number as a double.
+        return Regex.IsMatch(raw.Trim(),@"^[+-]?(?:\d+(?:[.,]0*)?|[.,]0+)$");
     }
     public static bool ReadNumber(string s,out double n){return double.TryParse((s??"").Trim().Replace(',','.'),NumberStyles.AllowLeadingSign|NumberStyles.AllowDecimalPoint,CultureInfo.InvariantCulture,out n) && !double.IsNaN(n) && !double.IsInfinity(n);} // not "Infinity" or "NaN", which TryParse also reads
 
@@ -758,11 +773,22 @@ class Engine {
     internal static string ShowEscapes(string text){return Regex.Replace(text,"[\uE100-\uE17F]",m=>((char)(m.Value[0]-0xE100)).ToString());}
     // "a=n;b=n+1": each array gets the size its expression has now, so writing past it is an error, as in Flowgorithm.
     void DeclareSizes(string items){
-        foreach(string item in items.Split(';')){
+        foreach(string item in Statements(items)){
             var kv=item.Split(new[]{'='},2);if(kv.Length!=2)continue;string name=kv[0].Trim();CheckName(name);
             double n=Arithmetic.Value(kv[1],Variables,TextValues);
             if(double.IsNaN(n)||n<0||n>10000||n!=Math.Truncate(n))throw new FormatException(name+" dizisinin boyutu 0 ile 10.000 arasında bir tam sayı olmalı ("+Number(n)+").");
-            Sizes[name]=(int)n;
+            bool text=Types.TryGetValue(name,out var declared) && string.Equals(declared,"String",StringComparison.OrdinalIgnoreCase);
+            InitArray(name,(int)n,text,0,"");
+        }
+    }
+    void InitArray(string name,int size,bool text,double number,string value){
+        // A declaration inside a loop can change size between calls.
+        Sizes.TryGetValue(name,out int previous);
+        Sizes[name]=size;
+        for(int i=0;i<Math.Max(size,previous);i++){
+            string key=name+"["+i+"]";
+            if(i>=size || text)Variables.Remove(key);else Variables[key]=number;
+            if(i>=size || !text)TextValues.Remove(key);else TextValues[key]=value;
         }
     }
     string Interpolate(string text){
@@ -781,7 +807,7 @@ class Engine {
         // inside the try, so an error here also starts with the shape's name, as every other step error
         if(node.ActionId=="message"){LatestOutput=node.Label;log="Çıktı → "+LatestOutput;}
         if(node.ActionId=="zero"){Variables["sayi"]=0;TextValues.Remove("sayi");log+=" → sayi = 0";} // a number now: an old text value would still be shown
-        if(node.ActionId=="store"){double v;if(!Variables.TryGetValue("sayi",out v))throw new FormatException("Önce sayi değişkenine bir değer ver.");Variables["kayit"]=v;log+=" → kayit = "+Number(v);}
+        if(node.ActionId=="store"){double v;if(!Variables.TryGetValue("sayi",out v))throw new FormatException("Önce sayi değişkenine bir değer ver.");Variables["kayit"]=v;TextValues.Remove("kayit");log+=" → kayit = "+Number(v);}
         if(node.ActionId=="read"){double v;if(!Variables.TryGetValue("kayit",out v))throw new FormatException("Önce bu çalıştırmada bir değer sakla.");Variables["sayi"]=v;TextValues.Remove("sayi");log+=" → sayi = "+Number(v);}
         if(node.ActionId=="arraySize")DeclareSizes(node.Settings??""); // a[n] from Flowgorithm: n is known only now
         if(node.ActionId=="log")log="Not → "+node.Label;
@@ -812,12 +838,17 @@ class Engine {
                     int colon=name.IndexOf(':');if(colon>0){type=name.Substring(colon+1).Trim();name=name.Substring(0,colon).Trim();} // "n:Integer", "ok:Boolean" (from Flowgorithm)
                     var arr=Regex.Match(name,@"^([\p{L}_][\p{L}\p{Nd}_]*)\[(\d{1,5})\]$");
                     var dyn=Regex.Match(name,@"^([\p{L}_][\p{L}\p{Nd}_]*)\[\]$");
-                    if(dyn.Success){if(type!=null)Types[dyn.Groups[1].Value]=type;continue;} // size known only while running
+                    if(dyn.Success){
+                        if(type==null && kv.Length==2 && IsQuoted(kv[1].Trim()))type="String";
+                        if(type!=null)Types[dyn.Groups[1].Value]=type;
+                        continue;
+                    } // size known only while running
                     if(type!=null)Types[arr.Success?arr.Groups[1].Value:name]=type;
-                    if(arr.Success){int size=int.Parse(arr.Groups[2].Value);if(size>10000)throw new FormatException("Dizi en fazla 10.000 eleman olabilir.");Sizes[arr.Groups[1].Value]=size;
+                    else if(arr.Success)Types.Remove(arr.Groups[1].Value);
+                    if(arr.Success){int size=int.Parse(arr.Groups[2].Value);if(size>10000)throw new FormatException("Dizi en fazla 10.000 eleman olabilir.");
                         // a[2]='x' and a[2]:String are text arrays too
                         bool textArray=(kv.Length==2 && (kv[1].Trim().StartsWith("\"")||kv[1].Trim().StartsWith("'")))||String.Equals(type,"String",StringComparison.OrdinalIgnoreCase);double fill;string fillText;StartFill(arr.Groups[1].Value,kv.Length==2?kv[1].Trim():"",textArray,out fill,out fillText);fill=Fit(arr.Groups[1].Value,fill,Types); // a[3]=7: every element starts at 7
-                        for(int k=0;k<size;k++){string key=arr.Groups[1].Value+"["+k+"]";if(textArray)TextValues[key]=fillText;else Variables[key]=fill;}continue;}
+                        InitArray(arr.Groups[1].Value,size,textArray,fill,fillText);continue;}
                     CheckName(name);
                     if(kv.Length==1){if(String.Equals(type,"String",StringComparison.OrdinalIgnoreCase)){TextValues[name]="";Variables.Remove(name);}else{Variables[name]=0;TextValues.Remove(name);}continue;} // ad:String starts as empty text
                     string initial=kv[1].Trim();if(StartText(initial)){TextValues[name]=initial.Substring(1,initial.Length-2);Variables.Remove(name);}
@@ -827,14 +858,15 @@ class Engine {
             if(node.Kind==Shape.Function){log+=" → "+LessonExamples.Function(node,Variables,TextValues);}
             else if(Input && ReadsText(node)){string name=Target(rule.Length==0?"metin":rule,Variables,TextValues);TextValues[name]=input??"";Variables.Remove(name);log+=" → "+name+" = "+TextValues[name];}
             else if(ReadsBoolean){bool flag;if(!ReadBoolean(input,out flag))throw new FormatException("true ya da false gir.");string name=Target(rule,Variables,TextValues);Variables[name]=flag?1:0;TextValues.Remove(name);log+=" → "+name+" = "+(flag?"true":"false");}
-            else if(Input){double number;if(!ReadNumber(input,out number))throw new FormatException("Geçerli bir sayı gir.");number=Arithmetic.R(number);
-                if(node.ActionId=="integer" && Math.Truncate(number)!=number)throw new FormatException("Geçerli bir tam sayı gir.");
+            else if(Input){double number;if(!ReadNumber(input,out number))throw new FormatException("Geçerli bir sayı gir.");
+                if(node.ActionId=="integer" && !ExactIntegerInput(input,number))throw new FormatException(IntegerInputHint);
+                number=Arithmetic.R(number);
                 string name=Target(rule.Length==0?"sayi":rule,Variables,TextValues);number=Fit(name,number,Types);Variables[name]=number;TextValues.Remove(name);log+=" → "+name+" = "+Number(number);}
             else if(node.Kind==Shape.Delay){log+=" → "+Number(node.DelaySeconds)+" saniye";}
             else if(node.Kind==Shape.Display || (node.Kind==Shape.Data && node.DataOutput)){string text=rule.Length==0?(String.IsNullOrEmpty(node.Rule)?node.Label:node.Rule):rule; // " " is a real output
                 LatestOutput=sameLine+Render(text);log="Çıktı → "+LatestOutput;
                 sameLine=node.ActionId=="noNewline"?LatestOutput:"";} // Flowgorithm's newline=False: the next output is written after this one
-            else if((node.Kind==Shape.Process||node.Kind==Shape.Preparation||node.Kind==Shape.Subprocess||node.Kind==Shape.ManualWork) && rule.Length>0 && node.ActionId!="customRule"){ // customRule already ran the same rule above
+            else if((node.Kind==Shape.Process||node.Kind==Shape.Preparation||node.Kind==Shape.Subprocess||node.Kind==Shape.ManualWork) && rule.Length>0 && node.ActionId!="customRule" && node.ActionId!="arraySize"){ // customRule already ran the same rule above
                 log+=" → "+ApplyAssignments(rule,Variables,TextValues,Types);}
         }
         }catch(Exception ex){

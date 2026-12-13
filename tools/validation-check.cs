@@ -95,5 +95,7 @@ static class ValidationCheck {
         array.Boxes[0].Settings = "ad[2]=\"\"";
         Check(Formats.FprgDocument(array).ToString().Contains("Len(ad[0])"), "Len(ad[0])");
         Console.WriteLine("PASS " + passed);
+        EditorCheck.Run();
+        RoundTripCheck.Run();
     }
 }

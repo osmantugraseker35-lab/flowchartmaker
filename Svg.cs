@@ -91,17 +91,23 @@ static class Svg {
         sb.Append("</text>\n");
     }
 
+    internal static RectangleF LabelRect(PointF[] route, string text) {
+        var lines = text.Split('\n');
+        float width = Math.Max(34, lines.Max(line => line.Length) * 9.4f);
+        return Board.EdgeLabelBounds(route, new SizeF(width, 24 + (lines.Length - 1) * 16));
+    }
+
     public static void Save(Chart doc, string file) {
         doc.Sanitize();
-        RectangleF r = doc.Bounds(); r.Inflate(40, 40);
+        using var board = new Board { Doc = doc };
+        RectangleF r = board.DrawingBounds(svg: true); r.Inflate(40, 40);
         var sb = new StringBuilder();
         sb.Append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
         sb.Append("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"").Append(N(r.Width)).Append("\" height=\"").Append(N(r.Height))
           .Append("\" viewBox=\"").Append(N(r.X)).Append(' ').Append(N(r.Y)).Append(' ').Append(N(r.Width)).Append(' ').Append(N(r.Height)).Append("\">\n");
         sb.Append("<rect x=\"").Append(N(r.X)).Append("\" y=\"").Append(N(r.Y)).Append("\" width=\"").Append(N(r.Width)).Append("\" height=\"").Append(N(r.Height)).Append("\" fill=\"#ffffff\"/>\n");
 
-        using (var board = new Board()) {
-        board.Doc = doc;
+        {
         foreach (var e in doc.Edges) {
             var pts = board.RouteFor(e); if (pts == null) continue;
             Color c = e.Stroke!=-1 ? Color.FromArgb(e.Stroke) : Color.FromArgb(83, 99, 110);
@@ -123,7 +129,7 @@ static class Svg {
                   .Append("\" fill=\"").Append(Hex(c)).Append("\"/>\n");
             }
             if (e.Label.Length > 0) {
-                var label = Board.EdgeLabelBounds(pts,new SizeF(Math.Max(34,e.Label.Length*9.4f),24));
+                var label = LabelRect(pts,e.Label);
                 Text(sb, e.Label, label, 13, true, Hex(Color.FromArgb(29, 40, 55)));
             }
         }

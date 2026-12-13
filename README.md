@@ -4,7 +4,14 @@ Windows için Türkçe akış şeması düzenleyicisi. Akış çiz, adım adım 
 
 ## Windows x64 sürümünü indir
 
-En güncel sürümü [GitHub Actions](https://github.com/osmantugraseker35-lab/flowchartmaker/actions/workflows/windows.yml) sayfasında son başarılı çalıştırmanın **flowchartmakerots-win-x64** paketinden indir. Ana dizindeki EXE de son sürümdür. EXE .NET çalışma zamanını içerir.
+En güncel sürümü [GitHub Actions](https://github.com/osmantugraseker35-lab/flowchartmaker/actions/workflows/windows.yml) sayfasında son başarılı çalıştırmanın **flowchartmakerots-win-x64** paketinden indir. EXE .NET çalışma zamanını içerir.
+
+## 3.1.1 sürümü
+
+- Çift/tek örneğinde ve **Tam sayı iste** adımında −9.007.199.254.740.991 ile 9.007.199.254.740.991 arasındaki tam sayıları binlik ayırıcı olmadan girebilirsin. Örneğin `9007199254740991` için sonuç **Tek** olur. Aralık dışındaki ve kesirli girdiler açıklamalı uyarı verir.
+- Flowgorithm dosyalarında metin birleştirme, tırnaklar, mantıksal değerler, iç içe bildirimler ve dizi boyutları düzeltildi.
+- Yeni bir ok çizdikten sonra Delete tuşu yalnızca oku siler. Uzun ok etiketleri PNG ve SVG çıktısına sığar. Boyutlandırma ve geri alma sorunları giderildi.
+- [5 numaralı hata kaydındaki](https://github.com/osmantugraseker35-lab/flowchartmaker/issues/5) 4.679 örnek dört biçimde yeniden sınandı. `.fprg` için son çıktısı değişen 168 örnek ve yeniden çalıştırmada hata veren 67 örnek düzeldi. 18.716 karşılaştırmada çıktı farkı veya yeni çalışma hatası görülmedi. Bu test her dosyayı tekrar flowchartmakerots içinde çalıştırıp son çıktıyı karşılaştırır. [Testleri çalıştırma](tools/README.md)
 
 ## Kullanım
 
@@ -18,7 +25,7 @@ En güncel sürümü [GitHub Actions](https://github.com/osmantugraseker35-lab/f
 - Flowgorithm dosyalarındaki tam sayı (Integer) ve mantıksal (Boolean) değişkenler, diziler, kullanıcı fonksiyonları, `for` / `while` / `do` döngüleri ve `sqrt`, `len`, `Size`, `Sgn`, `Arcsin`, `Arccos`, `Arctan`, `ToFixed` (çıktıda `ToFixed(3, 2)` → `3,00`), `ToInteger` / `ToReal` (metinden sayıya), `Char`, `ToString` gibi hazır fonksiyonlar çalışır. Kendini çağıran (özyinelemeli) fonksiyonlar desteklenmez.
 - Flowgorithm'e aktarırken Flowgorithm'de olmayan `floor`, `ceiling`, `round`, `sign`, `exp`, `tekmi` / `ciftmi` onun fonksiyonlarıyla aynı sonucu verecek biçimde yazılır; `x <<= n` çarpmaya çevrilir. Flowgorithm'de bit işlemi olmadığından `>>=`, `&=`, `|=`, `^=` içeren şemalar aktarılmaz.
 
-## Hatalar ve güvenilirlik
+## Önceki sürümlerin testleri
 
 Hiçbir yazılımın hatasız olduğu garanti edilemez; bu proje de öyle. Normal kullanımda (ders, ödev, orta büyüklükte algoritma şemaları) hata çıkma ihtimalinin çok düşük olmasının nedenleri:
 
@@ -33,7 +40,7 @@ Hiçbir yazılımın hatasız olduğu garanti edilemez; bu proje de öyle. Norma
   - Ayrıca bulunan **5** draw.io dosyasının 3'ü açılıp çalıştı. 2'si birden fazla başlangıç şekli içerdiği için açık bir mesajla durdu.
 - **Dosyaya kaydedip geri açma sınandı.** Rastgele üretilmiş **24.000** şema dört biçimin her birine (`.akis`, `.json`, `.drawio`, `.fprg`) kaydedilip geri açıldı. Toplam **96.000** denemenin hiçbirinde sonuç değişmedi.
 - **Bozuk girdi çökertmez.** Rastgele üretilmiş **300.000** ifadenin hiçbiri programı çökertmedi; geçersiz olanlarda Türkçe bir hata mesajı gösterildi. Kayıt önce geçici dosyaya yazıldığı için kayıt sırasında kesinti olsa da eski dosya bozulmaz.
-- **Sayılar Flowgorithm gibi hesaplanır:** 15 anlamlı basamak, metin/sayı karışımında açık hata.
+- Ondalıklı işlemlerde 15 anlamlı basamak kullanılır. 3.1.1 sürümü güvenli aralıktaki tam sayıların son basamağını da korur.
 
 Toplam: **27.119** farklı şema (bunların **171**'i GitHub'dan gerçek dosya) ve **300.000** ifade.
 
@@ -45,7 +52,7 @@ Bilinen küçük farklar (hata değil, bilinçli tercih):
 
 Bu testlerin kodu bu depoda yoktur; geliştirme makinesinde çalıştırıldı. Binlerce şekilli çok büyük şemalarda hız ölçülmedi, bu durumlarda en kötü ihtimalle yavaşlama beklenir. Bir hata bulursan [Issues](https://github.com/osmantugraseker35-lab/flowchartmaker/issues) bölümünden bildirebilirsin.
 
-## Son sürüm ek denetimi
+## b2410a1 sürümünün ek denetimi
 
 `main` dalındaki `b2410a1` sürümü ayrıca temiz bir çalışma kopyasında denetlendi.
 

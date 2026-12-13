@@ -11,7 +11,8 @@ using System.Reflection;
 [assembly:AssemblyTitle("flowchartmakerots")]
 [assembly:AssemblyProduct("flowchartmakerots")]
 [assembly:AssemblyDescription("Türkçe akış şeması düzenleyicisi")]
-[assembly:AssemblyVersion("3.1.0.0")]
+[assembly:AssemblyVersion("3.1.1.0")]
+[assembly:System.Runtime.Versioning.SupportedOSPlatform("windows6.1")]
 
 namespace Akis {
 class Editor:Form {
@@ -215,6 +216,7 @@ class Editor:Form {
         context.Opening+=(s,e)=>{
             bool box=board.Sel.Count>0,wire=board.Wire!=null;
             for(int i=0;i<4;i++)context.Items[i].Enabled=box||wire;
+            context.Items[1].Enabled=context.Items[2].Enabled=box;
             breakpoint.Enabled=board.Selected!=null;breakpoint.Checked=board.Selected!=null && board.Selected.Breakpoint;
             fillMenu.Enabled=box;fontMenu.Enabled=box;strokeMenu.Enabled=box||wire;edgeMenu.Enabled=wire;
         };
@@ -580,7 +582,7 @@ class Editor:Form {
             using(var dlg=new PrintDialog{Document=doc,UseEXDialog=true}){
                 doc.DocumentName=file==null?"Akış şeması":Path.GetFileName(file);
                 doc.PrintPage+=(s,e)=>{
-                    var r=board.Doc.Bounds();r.Inflate(30,30);
+                    var r=board.DrawingBounds();r.Inflate(30,30);
                     var m=e.MarginBounds;
                     float scale=Math.Min(m.Width/r.Width,m.Height/r.Height);
                     e.Graphics.TranslateTransform(m.X+(m.Width-r.Width*scale)/2,m.Y+(m.Height-r.Height*scale)/2);

@@ -9,7 +9,7 @@
     <StartupObject>Akis.ValidationCheck</StartupObject>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../*.cs;validation-check.cs;resize-check.cs;stress-check.cs" />
+    <Compile Include="../*.cs;validation-check.cs;resize-check.cs;stress-check.cs;roundtrip-check.cs;editor-check.cs" />
     <EmbeddedResource Include="../app.ico" LogicalName="flowchartmakerots.Icon" />
   </ItemGroup>
 </Project>

@@ -41,11 +41,15 @@ class Board:Control {
     public void UpdateState(){Invalidate();if(State!=null)State();}
     void Modified(){UpdateState();if(Changed!=null)Changed();}
     void Front(Box b){if(b!=null && Sel.Remove(b))Sel.Insert(0,b);}
-    void Remember(){undo.Add(Doc.Copy());if(undo.Count>80)undo.RemoveAt(0);redo.Clear();}
+    void Remember(Chart previous=null){undo.Add(previous??Doc.Copy());if(undo.Count>80)undo.RemoveAt(0);redo.Clear();}
     public void Modify(Action action){
-        var keep=redo.ToList();Remember();action();
-        if(undo[undo.Count-1].ToBytes().SequenceEqual(Doc.Copy().ToBytes())){undo.RemoveAt(undo.Count-1);redo.AddRange(keep);UpdateState();return;} // aligning shapes already in line is no change
-        Modified();}
+        var previous=Doc.Copy();
+        action();
+        // Commit history only after a real change, even at the 80-item limit.
+        if(previous.ToBytes().SequenceEqual(Doc.Copy().ToBytes())){UpdateState();return;}
+        Remember(previous);
+        Modified();
+    }
     public void Reset(Chart doc){Doc=doc;undo.Clear();redo.Clear();ClearSelection();Fit();}
 
     void ClearSelection(){Erasing=false;Sel.Clear();Source=null;Wire=null;Linking=false;Cursor=Cursors.Default;}
@@ -57,7 +61,7 @@ class Board:Control {
     public void History(bool back){var a=back?undo:redo;var b=back?redo:undo;if(a.Count==0)return;b.Add(Doc.Copy());Doc=a[a.Count-1];a.RemoveAt(a.Count-1);ClearSelection();Modified();}
 
     public void Remove(){
-        if(Sel.Count>0){var pick=Sel.ToList();if(Source!=null && pick.Contains(Source))Source=null;Modify(delegate{foreach(var b in pick){Doc.Edges.RemoveAll(e=>e.From==b.Id || e.To==b.Id);Doc.Boxes.Remove(b);}Sel.Clear();});} // an arrow from a deleted shape would make the file unopenable
+        if(Sel.Count>0){var pick=Sel.ToList();if(Source!=null && pick.Contains(Source))Source=null;Modify(delegate{foreach(var b in pick){Doc.Edges.RemoveAll(e=>e.From==b.Id || e.To==b.Id);Doc.Boxes.Remove(b);}Sel.Clear();Wire=null;});} // an arrow from a deleted shape would make the file unopenable
         else if(Wire!=null){var w=Wire;Modify(delegate{Doc.Edges.Remove(w);Wire=null;});}
     }
 
@@ -78,13 +82,13 @@ class Board:Control {
 
     public void Duplicate(){
         if(Sel.Count==0)return;
-        Chart part=Doc.Fragment(Sel,26,26);
+        Wire=null;Chart part=Doc.Fragment(Sel,26,26);
         Modify(delegate{Sel.Clear();foreach(var b in part.Boxes){b.X=Lim(b.X);b.Y=Lim(b.Y);Doc.Boxes.Add(b);Sel.Add(b);}foreach(var e in part.Edges)Doc.Edges.Add(e);});
     }
 
     public void Paste(Chart part){
         if(part==null || part.Boxes.Count==0)return;
-        Chart copy=part.Fragment(part.Boxes,26,26);
+        Wire=null;Chart copy=part.Fragment(part.Boxes,26,26);
         Modify(delegate{Sel.Clear();foreach(var b in copy.Boxes){b.X=Lim(b.X);b.Y=Lim(b.Y);Doc.Boxes.Add(b);Sel.Add(b);}foreach(var e in copy.Edges)Doc.Edges.Add(e);});
     }
 
@@ -269,8 +273,8 @@ class Board:Control {
                     if(existing==null)Modify(delegate{
                         string label="";
                         if(Engine.IsBranch(from.Kind)){var exits=Doc.Out(from).ToList();if(!exits.Any(v=>Engine.IsYes(v.Label)))label="Evet";else if(!exits.Any(v=>Engine.IsNo(v.Label)))label="Hayır";}
-                        var made=Doc.Link(from,dest,label);Sel.Clear();Sel.Add(dest);Wire=made;});
-                    else {Sel.Clear();Sel.Add(dest);Wire=existing;}
+                        Sel.Clear();Wire=Doc.Link(from,dest,label);});
+                    else {Sel.Clear();Wire=existing;}
                     Source=null;LinkMode(false);
                 }
             }
@@ -338,18 +342,13 @@ class Board:Control {
             float dx=(e.X-start.X)/Zoom,dy=(e.Y-start.Y)/Zoom;
             RectangleF r=startBounds;
             float l=r.Left,t=r.Top,rt=r.Right,bt=r.Bottom;
-            if(handle==0||handle==6||handle==7)l+=dx;
-            if(handle==2||handle==3||handle==4)rt+=dx;
-            if(handle==0||handle==1||handle==2)t+=dy;
-            if(handle==4||handle==5||handle==6)bt+=dy;
-            if(Snap && (ModifierKeys & Keys.Alt)!=Keys.Alt){
-                l=(float)Math.Round(l/8f)*8f;rt=(float)Math.Round(rt/8f)*8f;
-                t=(float)Math.Round(t/8f)*8f;bt=(float)Math.Round(bt/8f)*8f;
-            }
-            if(rt-l<56)rt=l+56;if(bt-t<36)bt=t+36;
-            // a file only opens with shapes up to 4000 wide and high (Chart.Validate): stop growing there
-            if(rt-l>4000){if(handle==0||handle==6||handle==7)l=rt-4000;else rt=l+4000;}
-            if(bt-t>4000){if(handle==0||handle==1||handle==2)t=bt-4000;else bt=t+4000;}
+            bool grid=Snap && (ModifierKeys & Keys.Alt)!=Keys.Alt;
+            float ResizeAt(float pos)=>grid?MathF.Round(pos/8f)*8f:pos;
+            // Snap and constrain only the dragged edges. The opposite sides stay put.
+            if(handle==0||handle==6||handle==7)l=Math.Clamp(ResizeAt(l+dx),rt-4000,rt-56);
+            if(handle==2||handle==3||handle==4)rt=Math.Clamp(ResizeAt(rt+dx),l+56,l+4000);
+            if(handle==0||handle==1||handle==2)t=Math.Clamp(ResizeAt(t+dy),bt-4000,bt-36);
+            if(handle==4||handle==5||handle==6)bt=Math.Clamp(ResizeAt(bt+dy),t+36,t+4000);
             var b=Sel[0];b.X=Lim((l+rt)/2);b.Y=Lim((t+bt)/2);b.W=rt-l;b.H=bt-t;
             Invalidate();return;
         }
@@ -467,8 +466,24 @@ class Board:Control {
         }
     }
 
+    // Shape bounds alone miss branch labels to the side of vertical arrows.
+    internal RectangleF DrawingBounds(bool svg=false){
+        RectangleF rect=Doc.Bounds();
+        using var bmp=new Bitmap(1,1);
+        using var g=Graphics.FromImage(bmp);
+        using var font=Style.Font(13,true);
+        foreach(var edge in Doc.Edges){
+            if(string.IsNullOrEmpty(edge.Label))continue;
+            var pts=RouteFor(edge);if(pts==null)continue;
+            var size=g.MeasureString(edge.Label,font);
+            var area=EdgeLabelBounds(pts,new SizeF(size.Width+10,size.Height+4));
+            rect=RectangleF.Union(rect,area);
+            if(svg)rect=RectangleF.Union(rect,Svg.LabelRect(pts,edge.Label));
+        }
+        return rect;
+    }
     public void Export(string file){
-        RectangleF r=Doc.Bounds();r.Inflate(36,36);
+        RectangleF r=DrawingBounds();r.Inflate(36,36);
         float scale=Math.Min(2,Math.Min(4096/r.Width,4096/r.Height));
         using(var bmp=new Bitmap(Math.Max(1,(int)Math.Ceiling(r.Width*scale)),Math.Max(1,(int)Math.Ceiling(r.Height*scale))))
         using(var g=Graphics.FromImage(bmp)){

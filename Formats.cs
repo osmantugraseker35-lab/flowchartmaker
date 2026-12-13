@@ -244,6 +244,7 @@ static class Formats {
     }
     // Branch labels from other tools: 是/否, yes/no, true/false, y/n become the Evet/Hayır the engine looks for.
     static string BranchLabel(string label) {
+        if (Engine.ReadBoolean(label, out bool value)) return value ? "Evet" : "Hayır";
         switch ((label ?? "").Trim().ToLowerInvariant()) {
             case "是": case "yes": case "y": case "true": case "doğru": case "dogru": case "ja": case "oui": case "sí": case "si": return "Evet";
             case "否": case "no": case "n": case "false": case "yanlış": case "yanlis": case "nein": case "non": return "Hayır";
@@ -664,13 +665,32 @@ static class Formats {
     }
     static bool IsTextPart(string p) {
         p = p.Trim(); if (p.Length == 0) return false;
-        if (p.Length >= 2 && (p[0] == '"' || p[0] == '\'') && p.IndexOf(p[0], 1) == p.Length - 1) return true;
+        string inner = Arithmetic.Unwrap(p);
+        if (inner != p) return IsTextExpr(inner);
+        if (Engine.IsQuoted(p)) return true;
         if (TextCallRx.IsMatch(p)) { int open = p.IndexOf('('); return Closing(p, open) == p.Length - 1; }
         return TextName != null && TextName(p);
     }
+    // A join inside parentheses (e.g. an escaped quote written with ToChar)
+    // must not turn the outer + into numeric addition.
+    static bool HasJoin(string s) {
+        int level = 0; char quote = '\0';
+        for (int i = 0; i < s.Length; i++) {
+            char ch = s[i];
+            if (quote != '\0') { if (quote == ch) quote = '\0'; continue; }
+            if (ch == '"' || ch == '\'') { quote = ch; continue; }
+            if (ch == '(' || ch == '[') level++;
+            else if (ch == ')' || ch == ']') level--;
+            else if (ch == '&' && level == 0) {
+                if (i + 1 < s.Length && s[i + 1] == '&') { i++; continue; }
+                return true;
+            }
+        }
+        return false;
+    }
     static List<string> TextParts(string s) {
         var parts = new List<string>(); var cur = new StringBuilder(); char q = '\0'; int lv = 0;
-        bool amp = Regex.IsMatch(Regex.Replace(s, "\"[^\"]*\"|'[^']*'", ""), "&");
+        bool amp = HasJoin(s);
         foreach (char c in s) {
             if ((c == '"' || c == '\'') && (q == '\0' || q == c)) { q = q == '\0' ? c : '\0'; cur.Append(c); continue; }
             if (q == '\0') { if (c == '(' || c == '[') lv++; else if (c == ')' || c == ']') lv--;
@@ -679,7 +699,10 @@ static class Formats {
         }
         parts.Add(cur.ToString().Trim()); return parts;
     }
-    static bool IsTextExpr(string e) { var parts = TextParts(e ?? ""); return !parts.Any(p => p.Length == 0) && parts.Any(IsTextPart); }
+    static bool IsTextExpr(string e) {
+        var parts = TextParts(e ?? "");
+        return !parts.Any(p => p.Length == 0) && (HasJoin(e) || parts.Any(IsTextPart));
+    }
     static bool SimplePart(string p) {
         if (Regex.IsMatch(p, @"^(?:""[^""]*""|[\p{L}_][\p{L}\p{Nd}_]*|\d+(?:\.\d+)?)$")) return true;
         var m = Regex.Match(p, @"^[\p{L}_][\p{L}\p{Nd}_]*\s*[\(\[]"); return m.Success && Closing(p, m.Length - 1) == p.Length - 1; // a call or an element
@@ -734,6 +757,11 @@ static class Formats {
         }
         return sb.ToString();
     }
+    static string Ungroup(string p) {
+        p = p.Trim();
+        for (string inner = Arithmetic.Unwrap(p); inner != p; inner = Arithmetic.Unwrap(p)) p = inner.Trim();
+        return p;
+    }
     static string ConcatPart(string seg) {
         string lead = Regex.Match(seg, @"^[\s!]*").Value; string rest = seg.Substring(lead.Length);
         string trail = Regex.Match(rest, @"\s*$").Value; string core = rest.Substring(0, rest.Length - trail.Length);
@@ -752,8 +780,14 @@ static class Formats {
             args.Add(a.ToString());
             return lead + call.Value + string.Join(",", args.Select(Concat)) + ")" + trail;
         }
-        if (parts.Any(p => p.Length == 0) || !parts.Any(IsTextPart)) return seg;
-        return lead + string.Join(" & ", parts.Select(p => SimplePart(p) ? ConcatPart(p) : "(" + Concat(p) + ")")) + trail;
+        if (parts.Any(p => p.Length == 0) || (!HasJoin(core) && !parts.Any(IsTextPart))) return seg;
+        return lead + string.Join(" & ", parts.Select(p => {
+            // Text joins use words for Boolean literals. Arithmetic still uses 1 and 0.
+            string bare = Ungroup(p);
+            if (bare.Equals("true", StringComparison.OrdinalIgnoreCase)) return "\"true\"";
+            if (bare.Equals("false", StringComparison.OrdinalIgnoreCase)) return "\"false\"";
+            return SimplePart(p) ? ConcatPart(p) : "(" + Concat(p) + ")";
+        })) + trail;
     }
     // our rule dialect -> Flowgorithm expression; truthAsNumber is false for a condition, which keeps True and False
     static string ToFlowExpr(string s, bool truthAsNumber = true) {
@@ -941,29 +975,43 @@ static class Formats {
         string FreshPrefix(string stem) { for (int n = 1; ; n++) { string p = stem + n + "_"; if (!used.Any(u => u.StartsWith(p, StringComparison.OrdinalIgnoreCase))) { used.Add(p); return p; } } }
         // A placeholder the runner shows as text (or true/false), so it is never part of a calculation.
         bool IsTextPiece(string p) {
-            p = p.Trim(); string t;
-            if (Engine.IsQuoted(p)) return true; // "a" == "b" is a condition, not text
-            if (Engine.IsTextCall(p)) return true;
+            p = Ungroup(p); string t;
+            if (IsTextExpr(p)) return true;
+            // Comparisons cannot be inserted into arithmetic. Parity functions also have a numeric form.
+            if (Arithmetic.IsBoolean(p) && !(Engine.WholeCall(p) && Regex.IsMatch(p, @"^(?:tekmi|ciftmi)\(", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))) return true;
             if (VarType.TryGetValue(p, out t) && (t == "String" || t == "Boolean")) return true;
             int br = p.IndexOf('['); if (br > 0) { string n = p.Substring(0, br).Trim(); return TextArray.Contains(n) || BoolArray.Contains(n); }
             return false;
         }
-        public readonly Dictionary<string, int> ArrayDecl = new Dictionary<string, int>();
+        public readonly Dictionary<string, int> ArrayDecl = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         // FixedArray: size known when writing (a[5] in Start, a list in a Function shape). InlineArray: declared where the chart
-        // makes it (a[(n) - 1] = 0). Size() of any other array would give the 100 placeholder, so it is refused.
-        public readonly HashSet<string> FixedArray = new HashSet<string>(), InlineArray = new HashSet<string>();
-        static readonly Regex SizedDecl = new Regex(@"^\s*(?<name>[\p{L}_][\p{L}\p{Nd}_]*)\s*\[\s*\((?<size>.+)\)\s*-\s*1\s*\]\s*=\s*(?<value>0|""""|False)\s*$");
+        // makes it. Size() must not expose reserved capacity in place of the logical length.
+        public readonly HashSet<string> FixedArray = new HashSet<string>(StringComparer.OrdinalIgnoreCase), InlineArray = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         public string ArrayType(string a) { return TextArray.Contains(a) ? "String" : IntArray.Contains(a) ? "Integer" : BoolArray.Contains(a) ? "Boolean" : "Real"; }
-        public readonly HashSet<string> TextArray = new HashSet<string>();
+        public readonly HashSet<string> TextArray = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         public bool IsTextName(string p) {
             p = p.Trim(); string t; int b = p.IndexOf('[');
             if (b > 0) return p.EndsWith("]") && TextArray.Contains(p.Substring(0, b).Trim());
             return Regex.IsMatch(p, @"^[\p{L}_][\p{L}\p{Nd}_]*$") && VarType.TryGetValue(p, out t) && t == "String";
         }
-        public readonly HashSet<string> IntArray = new HashSet<string>(); public readonly HashSet<string> BoolArray = new HashSet<string>();
+        public readonly HashSet<string> IntArray = new HashSet<string>(StringComparer.OrdinalIgnoreCase); public readonly HashSet<string> BoolArray = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         void Declare(string name, string type) {
             int br = name.IndexOf('[');
-            if (br >= 0) { name = name.Substring(0, br).Trim(); if (!ArrayDecl.ContainsKey(name)) ArrayDecl[name] = 100; return; }
+            if (br >= 0) {
+                string array = name.Substring(0, br).Trim();
+                if (FixedArray.Contains(array) || InlineArray.Contains(array)) return;
+                // For inferred arrays, cover every literal write. A computed index
+                // can use the full supported range. Never grow a declared array.
+                ArrayDecl.TryGetValue(array, out int size);
+                string index = name.Substring(br + 1, name.Length - br - 2).Trim();
+                if (int.TryParse(index, NumberStyles.None, CultureInfo.InvariantCulture, out int at)) {
+                    if (at >= 10000) throw Unsupported(array + " dizisi en fazla 10.000 elemanlı olabilir.");
+                    size = Math.Max(size, at + 1);
+                } else size = 10000;
+                ArrayDecl[array] = size;
+                if (type == "String") TextArray.Add(array);
+                return;
+            }
             if (ArrayDecl.ContainsKey(name)) return;
             if (!VarType.ContainsKey(name)) { VarType[name] = type; VarOrder.Add(name); }
             else if (type == "String") VarType[name] = "String";
@@ -1235,6 +1283,19 @@ static class Formats {
                     string e = FlowOutput(rule.Length == 0 ? (string.IsNullOrEmpty(b.Rule) ? b.Label : b.Rule) : rule, IsTextPiece, Truth(list));
                     list.Add(new XElement("output", new XAttribute("expression", e), new XAttribute("newline", b.ActionId == "noNewline" ? "False" : "True"))); return; }
                 case Shape.Process: case Shape.Preparation: case Shape.Subprocess: case Shape.ManualWork:
+                    if (b.ActionId == "arraySize") {
+                        foreach (var item in Engine.Statements(b.Settings)) {
+                            int split = item.IndexOf('=');
+                            if (split <= 0) throw Unsupported("Geçersiz dizi tanımı: " + item);
+                            var arr = item.Substring(0, split).Trim();
+                            Engine.CheckName(arr);
+                            InlineArray.Add(arr);
+                            ArrayDecl.TryAdd(arr, 0);
+                            list.Add(new XElement("declare", new XAttribute("name", arr), new XAttribute("type", ArrayType(arr)),
+                                new XAttribute("array", "True"), new XAttribute("size", ToFlowExpr(item.Substring(split + 1)))));
+                        }
+                        return;
+                    }
                     if (b.ActionId == "customRule") return; // the action above already ran this rule, and the runner runs it once
                     if (rule.Length == 0) { if (!string.IsNullOrWhiteSpace(b.Label)) list.Add(Comment(b.Label)); return; }
                     foreach (var raw in Engine.Statements(rule)) Assignments(raw, list);
@@ -1278,10 +1339,20 @@ static class Formats {
             if (a.Count == 0 || a[0].Length == 0) throw Unsupported("\"" + Engine.Name(b) + "\" fonksiyonunun girdileri eksik.");
             string v = a[0], t; bool textVar = (VarType.TryGetValue(v, out t) && t == "String") || IsTextName(v);
             if (!textVar && VarType.ContainsKey(v)) throw Unsupported(v + " bir sayı. Bu fonksiyon metin ister.");
-            return textVar ? ToFlowExpr(v, false) : v.StartsWith("\"") || v.StartsWith("'") ? ToFlowExpr(v, false) : "\"" + v.Trim('"').Replace("\"", "'") + "\"";
+            return textVar || IsTextExpr(v) ? ToFlowExpr(v, false) : FlowString(v.Trim('"'));
         }
         // Upper case as the runner makes it (Turkish rules: i -> İ, ı -> I), one character after another with ToCode and ToChar.
         void Upper(string text, string p, string key, List<XElement> list) {
+            // Resolve a literal with the same Unicode casing rules as the native runner.
+            // Keep the loop for variables and expressions so their value can change at run time.
+            if (Engine.IsQuoted(text)) {
+                string upper = text.Substring(1, text.Length - 2).ToUpper(Engine.Turkish);
+                Declare(key, "String");
+                list.Add(Assignment(key, upper.Length == 0 || upper.Any(char.IsSurrogate)
+                    ? FlowString(upper)
+                    : "ToChar(" + (int)upper[0] + ")" + (upper.Length > 1 ? " & " + FlowString(upper.Substring(1)) : "")));
+                return;
+            }
             string src = p + "metin", i = p + "i", c = p + "kod";
             Declare(src, "String"); Declare(key, "String"); Declare(i, "Integer"); Declare(c, "Integer");
             list.Add(Assignment(src, text)); list.Add(Assignment(key, "\"\"")); list.Add(Assignment(i, "0"));
@@ -1353,11 +1424,6 @@ static class Formats {
         }
         void Assignments(string statement, List<XElement> list) {
             if (statement.Length == 0) return;
-            var sized = SizedDecl.Match(statement); // a[(n) - 1] = 0 is how an imported "declare a[n]" reads: write the declaration back there
-            if (sized.Success && !FixedArray.Contains(sized.Groups["name"].Value)) {
-                string an = sized.Groups["name"].Value; if (sized.Groups["value"].Value == "\"\"") TextArray.Add(an);
-                if (InlineArray.Add(an)) { if (!ArrayDecl.ContainsKey(an)) ArrayDecl[an] = 100; list.Add(new XElement("declare", new XAttribute("name", an), new XAttribute("type", ArrayType(an)), new XAttribute("array", "True"), new XAttribute("size", ToFlowExpr(sized.Groups["size"].Value)))); }
-            }
             var inc = Incr.Match(statement); string name, op, expr;
             if (inc.Success) {
                 name = inc.Groups["first"].Success ? inc.Groups["first"].Value : inc.Groups["second"].Value;
@@ -1419,14 +1485,28 @@ static class Formats {
         // Start shape "Settings" initial values.
         public void StartSettings(Box start, List<XElement> declares, List<XElement> assigns) {
             if (start.Kind != Shape.Start || string.IsNullOrWhiteSpace(start.Settings)) return;
-            foreach (var item in Engine.SettingItems(start.Settings)) { // the runner's own split: ad="Ali;Can" and a=1, b=2 read the same
+            var settings = Engine.SettingItems(start.Settings);
+            for (int j = 0; j < settings.Count; j++) {
+                string item = settings[j];
                 var kv = item.Split(new[] { '=' }, 2); string name = kv[0].Trim(), declared = null;
                 int colon = name.IndexOf(':'); if (colon > 0) { declared = FlowType(name.Substring(colon + 1).Trim()); name = name.Substring(0, colon).Trim(); }
                 var arr = Regex.Match(name, @"^([\p{L}_][\p{L}\p{Nd}_]*)\[(\d{1,5})\]$");
                 var dyn = Regex.Match(name, @"^([\p{L}_][\p{L}\p{Nd}_]*)\[\]$");
-                if (dyn.Success) { ArrayDecl[dyn.Groups[1].Value] = 100; if (string.Equals(declared, "Integer", StringComparison.OrdinalIgnoreCase)) IntArray.Add(dyn.Groups[1].Value); if (string.Equals(declared, "Boolean", StringComparison.OrdinalIgnoreCase)) BoolArray.Add(dyn.Groups[1].Value); if (kv.Length == 2 && kv[1].Trim().StartsWith("\"")) TextArray.Add(dyn.Groups[1].Value); continue; } // size known only at run time
-                if (arr.Success) { ArrayDecl[arr.Groups[1].Value] = int.Parse(arr.Groups[2].Value); FixedArray.Add(arr.Groups[1].Value); if ((kv.Length == 2 && (kv[1].Trim().StartsWith("\"") || kv[1].Trim().StartsWith("'"))) || string.Equals(declared, "String", StringComparison.OrdinalIgnoreCase)) TextArray.Add(arr.Groups[1].Value); if (string.Equals(declared, "Integer", StringComparison.OrdinalIgnoreCase)) IntArray.Add(arr.Groups[1].Value); if (string.Equals(declared, "Boolean", StringComparison.OrdinalIgnoreCase)) BoolArray.Add(arr.Groups[1].Value); 
-                    FillStart(arr.Groups[1].Value, int.Parse(arr.Groups[2].Value), StartFill(arr.Groups[1].Value, kv.Length == 2 ? kv[1].Trim() : ""), assigns); continue; } // the runner starts every element at 0 or ""
+                if (dyn.Success) { ArrayDecl[dyn.Groups[1].Value] = 100; if (string.Equals(declared, "Integer", StringComparison.OrdinalIgnoreCase)) IntArray.Add(dyn.Groups[1].Value); if (string.Equals(declared, "Boolean", StringComparison.OrdinalIgnoreCase)) BoolArray.Add(dyn.Groups[1].Value); if (declared == "String" || (kv.Length == 2 && Engine.IsQuoted(kv[1].Trim()))) TextArray.Add(dyn.Groups[1].Value); continue; } // size known only at run time
+                if (arr.Success) {
+                    string array = arr.Groups[1].Value;
+                    int count = int.Parse(arr.Groups[2].Value, CultureInfo.InvariantCulture);
+                    if (count > 10000) throw Unsupported("Dizi en fazla 10.000 eleman olabilir.");
+                    // Adjacent reinitializations overwrite the whole array. Only the last is visible.
+                    if (j + 1 < settings.Count && settings[j + 1].TrimStart().StartsWith(array + "[", StringComparison.OrdinalIgnoreCase)) continue;
+                    if (!FixedArray.Add(array)) throw Unsupported(array + " dizisi farklı adımlarda yeniden tanımlanıyor.");
+                    ArrayDecl[array] = count;
+                    if ((kv.Length == 2 && Engine.IsQuoted(kv[1].Trim())) || declared == "String") TextArray.Add(array);
+                    if (declared == "Integer") IntArray.Add(array);
+                    if (declared == "Boolean") BoolArray.Add(array);
+                    FillStart(array, count, StartFill(array, kv.Length == 2 ? kv[1].Trim() : ""), assigns);
+                    continue;
+                }
                 Engine.CheckName(name);
                 if (kv.Length == 1) { Declare(name, declared ?? "Real"); assigns.Add(Assignment(name, string.Equals(declared, "String", StringComparison.OrdinalIgnoreCase) ? "\"\"" : string.Equals(declared, "Boolean", StringComparison.OrdinalIgnoreCase) ? "False" : "0")); continue; } // the runner starts it at 0
                 string init = kv[1].Trim();
@@ -1500,8 +1580,9 @@ static class Formats {
         w.StartInit = initAssigns;
         var body = w.Run(start);
         // Size(a) is only right when the file gives a its real size
-        foreach (var at in body.Concat(initAssigns).SelectMany(x => x.DescendantsAndSelf()).SelectMany(x => x.Attributes()))
-            foreach (Match m in Regex.Matches(at.Value, @"\bSize\s*\(\s*([\p{L}_][\p{L}\p{Nd}_]*)\s*\)", RegexOptions.IgnoreCase)) {
+        foreach (var at in body.SelectMany(x => x.DescendantsAndSelf()).SelectMany(x => x.Attributes())
+                 .Where(a => a.Name.LocalName == "expression" || a.Name.LocalName == "variable" || a.Name.LocalName == "size"))
+            foreach (Match m in Regex.Matches(Regex.Replace(at.Value, "\"[^\"]*\"|'[^']*'", " "), @"\bSize\s*\(\s*([\p{L}_][\p{L}\p{Nd}_]*)\s*\)", RegexOptions.IgnoreCase)) {
                 string a = m.Groups[1].Value;
                 if (!w.FixedArray.Contains(a) && !w.InlineArray.Contains(a))
                     throw new InvalidDataException("Flowgorithm'e aktarılamadı: Size(" + a + "): " + a + " dizisinin boyutu belli değil. Başlangıç ayarlarında boyutunu ver, örneğin " + a + "[10].");
@@ -1638,12 +1719,19 @@ static class Formats {
             foreach (var p in parts) {
                 if (p.Length >= 2 && p[0] == '"' && p[p.Length - 1] == '"') {
                     string raw = p.Substring(1, p.Length - 2);
+                    if (raw.Length == 0 && parts.Count > 1) { sb.Append("{\"\"}"); continue; }
                     // " 5" at either end: the shape's text would lose the space, {" 5"} keeps it
                     if (raw.IndexOfAny(new[] { '{', '}' }) < 0 && ((p == parts[0] && raw.Length > raw.TrimStart().Length) || (p == parts[parts.Count - 1] && raw.Length > raw.TrimEnd().Length))) { sb.Append("{" + p + "}"); continue; }
                     string lit = raw.Replace("{", "\\{").Replace("}", "\\}");
                     // Flowgorithm's "\-" is two characters; here \- would print only "-": a second backslash keeps both
                     // (with escapeOperators the operator gets its own backslash, which does the same)
                     if (!escapeOperators) lit = Regex.Replace(lit, @"\\(?=[-+*/%^])", "\\\\");
+                    // Literal braces have to stay escaped. Keep boundary spaces outside
+                    // the trimmed shape label by encoding just those characters.
+                    if (sb.Length == 0 && lit.Length > 0 && char.IsWhiteSpace(lit[0]))
+                        lit = "{ToChar(" + (int)lit[0] + ")}" + lit.Substring(1);
+                    if (p == parts[parts.Count - 1] && lit.Length > 0 && char.IsWhiteSpace(lit[lit.Length - 1]))
+                        lit = lit.Substring(0, lit.Length - 1) + "{ToChar(" + (int)lit[lit.Length - 1] + ")}";
                     sb.Append(escapeOperators ? Regex.Replace(lit, @"[-+*/%^]", "\\$0") : lit);
                 }
                 else sb.Append('{').Append(FromFlowExpr(p)).Append('}');
@@ -1698,11 +1786,11 @@ static class Formats {
         int count;
 
         public IEnumerable<KeyValuePair<string, string>> Types { get { return types; } }
-        readonly Dictionary<string, int> arrays = new Dictionary<string, int>();
-        public readonly HashSet<string> textArrays = new HashSet<string>();
-        public readonly HashSet<string> intArrays = new HashSet<string>();
-        public readonly HashSet<string> boolArrays = new HashSet<string>(); // fixed-size Boolean arrays keep their type on import
-        public readonly Dictionary<string, string> dynArrays = new Dictionary<string, string>();
+        readonly Dictionary<string, int> arrays = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        public readonly HashSet<string> textArrays = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        public readonly HashSet<string> intArrays = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        public readonly HashSet<string> boolArrays = new HashSet<string>(StringComparer.OrdinalIgnoreCase); // fixed-size Boolean arrays keep their type on import
+        public readonly Dictionary<string, string> dynArrays = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         public IEnumerable<KeyValuePair<string, int>> Arrays { get { return arrays; } }
         Dictionary<string, XElement> funcs = new Dictionary<string, XElement>(StringComparer.OrdinalIgnoreCase);
         // every name in the file: helper variables (for_end_1, ret_2, PlusOne_3_v) are numbered past the ones the program already uses
@@ -1729,7 +1817,8 @@ static class Formats {
                 string nm = st.Name.LocalName.ToLowerInvariant();
                 if (nm == "assign" || nm == "output" || nm == "call") {
                     string ex = (string)st.Attribute("expression") ?? "";
-                    if (nm == "call" && funcs.ContainsKey(ex.Trim())) ex = ex.Trim() + "()"; // "call AddNumbers" without parentheses
+                    if (nm == "call") ex = ex.Trim();
+                    if (nm == "call" && funcs.ContainsKey(ex)) ex += "()"; // "call AddNumbers" without parentheses
                     var pre = new List<XElement>();
                     if (funcs.Count > 0) ex = Hoist(ex, pre, depth, nm == "call");
                     string target = (string)st.Attribute("variable");
@@ -1737,6 +1826,12 @@ static class Formats {
                     res.AddRange(pre);
                     if (nm == "call" && ex.Length == 0) continue;
                     var c = new XElement(st); c.SetAttributeValue("expression", ex); if (target != null) c.SetAttributeValue("variable", target); res.Add(c);
+                } else if (funcs.Count > 0 && (nm == "input" || nm == "declare")) {
+                    string attr = nm == "input" ? "variable" : "size";
+                    var copy = new XElement(st);
+                    var val = copy.Attribute(attr);
+                    if (val != null && val.Value.Contains('(')) val.Value = Hoist(val.Value, res, depth, false);
+                    res.Add(copy);
                 } else if (nm == "if") {
                     var c = new XElement(st.Name, st.Attributes());
                     var preIf = new List<XElement>();
@@ -1838,10 +1933,11 @@ static class Formats {
             return sb.ToString();
         }
         public void Declare(XElement e) {
-            // Flowgorithm allows "a,b,c" in one declaration; arrays have no counterpart here and are skipped.
+            // A declaration can name several scalars or arrays.
             if (string.Equals((string)e.Attribute("array"), "True", StringComparison.OrdinalIgnoreCase)) {
                 string type = ((string)e.Attribute("type") ?? "").Trim(); int size;
-                bool fixedSize = int.TryParse(((string)e.Attribute("size") ?? "").Trim(), out size) && size > 0 && size <= 10000;
+                bool fixedSize = int.TryParse(((string)e.Attribute("size") ?? "").Trim(), out size);
+                if (fixedSize && (size < 0 || size > 10000)) throw Bad("Dizi boyutu 0 ile 10.000 arasında olmalı.");
                 foreach (var part in (((string)e.Attribute("name")) ?? (string)e.Attribute("variables") ?? "").Split(',')) { // "A, B" declares two arrays
                     string nm = part.Trim(); if (!Regex.IsMatch(nm, @"^[\p{L}_][\p{L}\p{Nd}_]*$")) continue;
                     if (fixedSize) arrays[nm] = size; else dynArrays[nm] = type; // size="n": created while running
@@ -1918,8 +2014,8 @@ static class Formats {
             }
         }
 
-        // An array whose size is an expression (size="n") is made here, where the program declares it: writing its last
-        // element creates it in the runner, so Size(a) gives n.
+        // The engine allocates all elements using Settings. Retain the original label
+        // and rule for compatibility with diagrams saved by earlier editor versions.
         Blk SizedArray(XElement e, float cx, float y) {
             if (!string.Equals((string)e.Attribute("array"), "True", StringComparison.OrdinalIgnoreCase)) return null;
             string size = ((string)e.Attribute("size") ?? "").Trim(); int fixedSize;
@@ -2010,7 +2106,7 @@ static class Formats {
         r.SetFunctions(functions);
         var stmts = r.Expand(main.Element("body") == null ? new XElement[0] : main.Element("body").Elements(), 0).ToArray();
         // declarations first so input types are known when the steps are built
-        foreach (var d in stmts.Where(x => x.Name.LocalName == "declare")) r.Declare(d);
+        foreach (var d in stmts.SelectMany(x => x.DescendantsAndSelf()).Where(x => x.Name.LocalName.Equals("declare", StringComparison.OrdinalIgnoreCase))) r.Declare(d);
         var c = r.C;
         var start = c.Add(Shape.Start, 0, 0, Style.Bilingual(Shape.Start));
         var init = new List<string>();

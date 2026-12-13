@@ -130,9 +130,9 @@ static class LessonExamples {
             case 3:output=DateTime.Today.ToString("dd.MM.yyyy");break;
             case 4:output=text().ToUpper(System.Globalization.CultureInfo.GetCultureInfo("tr-TR"));break;
             case 5:result=text().Length;break;
-            case 6:case 7:var target=num(0);var data=a.Skip(1).Select(x=>Arithmetic.Value(x,numbers)).ToArray();result=Search(data,target,type==7);break;
+            case 6:case 7:var target=num(0);var data=a.Skip(1).Select(x=>Arithmetic.Value(x,numbers,texts)).ToArray();result=Search(data,target,type==7);break;
             case 11:if(!Engine.ReadNumber(text(),out result))throw new FormatException("Metin bir sayıya dönüştürülemedi.");result=Arithmetic.R(result);break;
-            default:var list=a.Select(x=>Arithmetic.Value(x,numbers)).ToArray();Sort(list,type);output=String.Join("; ",list.Select(Engine.Number));break;
+            default:var list=a.Select(x=>Arithmetic.Value(x,numbers,texts)).ToArray();Sort(list,type);output=String.Join("; ",list.Select(Engine.Number));break;
         }
         if(output!=null){texts[key]=output;numbers.Remove(key);}else{result=Engine.FitCurrent(key,result);numbers[key]=result;texts.Remove(key);output=Engine.Number(result);} // an Integer target keeps the whole part
         return key+" = "+output;
@@ -141,7 +141,7 @@ static class LessonExamples {
     // The Flowgorithm export reads it the same way (Formats: case 5).
     static string TextInput(string s,Dictionary<string,double> numbers,Dictionary<string,string> texts){
         string t;if(texts.TryGetValue(s,out t))return t;
-        if(s.IndexOf('[')>0 && Engine.TextElement(s,numbers,texts,out t))return t; // t[i]: an element of a text array
+        if(Engine.TextOf(s,numbers,texts,out t))return t; // t[i]: an element of a text array
         if(s.IndexOf('[')>0){string array=s.Substring(0,s.IndexOf('[')).Trim()+"[";if(numbers.Keys.Any(k=>k.StartsWith(array,StringComparison.OrdinalIgnoreCase)))throw new FormatException(s+" bir sayı dizisinin elemanı. Bu fonksiyon metin ister.");}
         if(s.StartsWith("\"")||s.StartsWith("'")){if(!Engine.TextOf(s,numbers,texts,out t))throw new FormatException("Metin okunamadı: "+s);return t;}
         if(numbers.ContainsKey(s))throw new FormatException(s+" bir sayı. Bu fonksiyon metin ister: \"metin\" ya da bir metin değişkeni yaz.");
