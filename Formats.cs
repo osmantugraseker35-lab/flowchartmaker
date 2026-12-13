@@ -378,6 +378,7 @@ static class Formats {
                     if (output.Length > 64L * 1024 * 1024) throw Bad("Sıkıştırılmış çizim çok büyük.");
                 }
                 string xml = Uri.UnescapeDataString(Encoding.UTF8.GetString(output.ToArray()));
+                Shallow(xml, "draw.io");
                 using (var r = XmlReader.Create(new StringReader(xml), SafeXml)) return XDocument.Load(r).Root;
             }
         } catch (FormatException) { throw Bad("draw.io çizimi okunamadı (sıkıştırılmış veri bozuk)."); }
@@ -1905,6 +1906,7 @@ static class Formats {
                     return One(shown); }
                 case "call": // a call to a function of the file is written out where it is made: one left here is to a function the file lacks
                     { string called = ((string)e.Attribute("expression") ?? "").Trim();
+                      if (called.Length == 0) return null; // Expand already inlined a standalone user-function call
                       if (Regex.IsMatch(called, @"^main\s*(\(\s*\))?$", RegexOptions.IgnoreCase)) throw Bad("Flowgorithm işlevi \"Main\" kendini çağırıyor (özyineleme desteklenmiyor).");
                       throw Bad("Flowgorithm dosyası tanımlı olmayan bir işlevi çağırıyor: " + called); }
                 case "comment": return One(Add(Shape.Note, cx, y, (string)e.Attribute("text") ?? "", ""));

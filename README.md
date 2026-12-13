@@ -50,12 +50,14 @@ Bu testlerin kodu bu depoda yoktur; geliştirme makinesinde çalıştırıldı. 
 `main` dalındaki `b2410a1` sürümü ayrıca temiz bir çalışma kopyasında denetlendi.
 
 - Ana proje .NET 10 ile derlendi: **0 hata**. CA1416 uyarıları Windows Forms ve GDI+ API'lerinin Windows'a özel olmasından kaynaklanır.
-- `tools/validation-check.cs` denetimi başarıyla tamamlandı: **37/37 kontrol**.
+- `tools/validation-check.cs` denetimi başarıyla tamamlandı: **39/39 kontrol**.
 - GitHub örnekleri, önceki GitHub örnek arşivi ve yerel gerçek örnek klasörleri birlikte tarandı. **826 dosya** bulundu; boş ve aynı içerikli dosyalar çıkarılınca **818 benzersiz dosya** kaldı.
 - Bu toplu koşuda sonuçlar şöyle sınıflandırıldı: **671 PASS**, **56 INFINITE_OR_LIMIT**, **54 LOAD_ERROR**, **37 STEP_ERROR**.
 - Çalıştırma girdileri dosya dışından istenince sayılar için `5`, Boolean değerler için `true`, metinler için `test` kullanıldı.
 - `INFINITE_OR_LIMIT`, 100.000 adımda bitmeyen veya verilen girdinin çıkış koşulunu sağlamadığı akışları gösterir. Bu kayıtlar otomatik olarak uygulama hatası sayılmadı; kaynak dosya ve algoritma ayrıca incelenmelidir.
 - Desteklenmeyen Flowgorithm adımları (`breakpoint`, dosya I/O adımları ve benzeri) sessizce yok sayılmıyor; açık hata olarak raporlanıyor.
+- Standalone kullanıcı fonksiyon çağrıları (`Helper()`) içe aktarımda iki kez işlenmiyor; fonksiyon gövdesi bir kez genişletiliyor.
+- Sıkıştırılmış draw.io çizimleri açıldıktan sonra da XML derinliği denetleniyor; aşırı derin içerikler reddediliyor.
 - Çok uzaklaştırılmış görünümde okların ekranı çapraz keserek şekillerden kopuk görünmesi ayrıca bildirilen görsel hata olarak kayıt altına alındı.
 - Gerçek Flowgorithm 4.5 yürütücüsüyle tam otomatik çıktı karşılaştırması için reflection tabanlı bir deneme yapıldı. Flowgorithm'in GUI yürütme katmanı toplu sürücüden kararlı sonuç vermediği için bu karşılaştırma tamamlanmış test sonucu olarak sayılmıyor.
 

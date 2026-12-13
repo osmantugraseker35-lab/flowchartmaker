@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.IO.Compression;
 
 namespace Akis;
 static class ValidationCheck {
@@ -56,11 +57,23 @@ static class ValidationCheck {
         const string main = "<function name='Main'><body><comment text='modern'/></body></function>";
         foreach (var (xml, expected) in new[] { (helper, "helper"), (helper + legacy, "legacy"), (helper + legacy + main, "modern") })
             Check(Read("<flowgorithm>" + xml + "</flowgorithm>").Boxes.Single(b => b.Kind == Shape.Note).Label == expected, expected);
+        var callChart = Read("<flowgorithm>" +
+            "<function name='Helper' type='None' variable=''><parameters/><body><comment text='called'/></body></function>" +
+            "<function name='Main' type='None' variable=''><parameters/><body><call expression='Helper()'/></body></function>" +
+            "</flowgorithm>");
+        Check(callChart.Boxes.Any(b => b.Kind == Shape.Note && b.Label == "called"), "standalone user-function call");
 
         Check(Draw("").Boxes.Count == 1, "draw.io");
         Reject<InvalidDataException>(() => Draw("<mxCell id='a'/>"), "yinelenen");
         foreach (var ends in new[] { "source='a' target='a'", "source='a' target='b'", "target='a'", "source='a'" })
             Reject<InvalidDataException>(() => Draw("<mxCell id='e' edge='1' " + ends + "/>"), "geçersiz ok");
+        string deep = "<mxGraphModel>" + string.Concat(Enumerable.Repeat("<x>", 401)) + "v" + string.Concat(Enumerable.Repeat("</x>", 401)) + "</mxGraphModel>";
+        using (var compressed = new MemoryStream()) {
+            using (var deflate = new DeflateStream(compressed, CompressionMode.Compress, true)) {
+                byte[] bytes = Encoding.UTF8.GetBytes(Uri.EscapeDataString(deep)); deflate.Write(bytes, 0, bytes.Length);
+            }
+            Reject<InvalidDataException>(() => Draw("<diagram>" + Convert.ToBase64String(compressed.ToArray()) + "</diagram>"), "400 düzey");
+        }
 
         var nums = new Dictionary<string, double>();
         var texts = new Dictionary<string, string>();
