@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['*.cs', '*.csproj', 'app.ico', '.github/workflows/windows.yml']
+    paths: ['*.cs', '*.csproj', 'app.ico', 'tools/*.cs', 'tools/*.csproj', '.github/workflows/windows.yml']
 permissions:
   contents: read
 jobs:
@@ -21,28 +21,3 @@ jobs:
           name: flowchartmakerots-win-x64
           path: dist/flowchartmakerots.exe
           if-no-files-found: error
-  publish-windows-3-1-2:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before == '35adebe687883bbc31dc8b53355170a1a5b8f1df'
-    needs: build
-    runs-on: windows-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: flowchartmakerots-win-x64
-          path: dist
-      - name: Publish the tested 3.1.2 Windows binary
-        shell: pwsh
-        run: |
-          $file = Get-Item -LiteralPath dist/flowchartmakerots.exe
-          if ($file.VersionInfo.FileVersion -ne '3.1.2.0') { throw "Unexpected file version" }
-          Copy-Item -LiteralPath $file.FullName -Destination flowchartmakerots.exe -Force
-          Get-FileHash flowchartmakerots.exe -Algorithm SHA256 | Format-List
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- flowchartmakerots.exe
-          git commit -m "Publish flowchartmakerots.exe 3.1.2 for Windows x64"
-          if ($LASTEXITCODE -ne 0) { throw "Binary commit failed" }
-          git push origin HEAD:refs/heads/main

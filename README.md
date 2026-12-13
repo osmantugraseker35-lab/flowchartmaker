@@ -4,7 +4,11 @@ Windows için Türkçe akış şeması düzenleyicisi. Akış çiz, adım adım 
 
 ## Windows x64 sürümünü indir
 
-En güncel sürümü [GitHub Actions](https://github.com/osmantugraseker35-lab/flowchartmaker/actions/workflows/windows.yml) sayfasında son başarılı çalıştırmanın **flowchartmakerots-win-x64** paketinden indir. EXE .NET çalışma zamanını içerir.
+[**flowchartmakerots.exe 3.1.2 indir**](https://github.com/osmantugraseker35-lab/flowchartmaker/raw/1bff622d4ed6fdfcf09384e49cfeaadde962c8ee/flowchartmakerots.exe) · [Windows derlemesi ve testler](https://github.com/osmantugraseker35-lab/flowchartmaker/actions/runs/49161799968)
+
+Windows x64 için tek dosyadır. .NET çalışma zamanını içerir. Önceki sürümü kullandıysan uygulamayı kapatıp EXE dosyasını yenisiyle değiştir.
+
+SHA-256 `23c498969baaa59f07e56898d431994abacb4df1082878a64563bfeb4a38e55c`
 
 ## 3.1.2 sürümü
 
