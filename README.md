@@ -4,11 +4,18 @@ Windows için Türkçe akış şeması düzenleyicisi. Akış çiz, adım adım 
 
 ## Windows x64 sürümünü indir
 
-[**flowchartmakerots.exe 3.1.2 indir**](https://github.com/osmantugraseker35-lab/flowchartmaker/raw/1bff622d4ed6fdfcf09384e49cfeaadde962c8ee/flowchartmakerots.exe) · [Windows derlemesi ve testler](https://github.com/osmantugraseker35-lab/flowchartmaker/actions/runs/49161799968)
+[**flowchartmakerots.exe 3.2.1 indir**](https://github.com/osmantugraseker35-lab/flowchartmaker/raw/b7636be8c9bfe1ea79a829034bf799a022710e48/flowchartmakerots.exe) · [Windows derlemesi ve testler](https://github.com/osmantugraseker35-lab/flowchartmaker/actions/workflows/windows.yml)
 
-Windows x64 için tek dosyadır. .NET çalışma zamanını içerir. Önceki sürümü kullandıysan uygulamayı kapatıp EXE dosyasını yenisiyle değiştir.
+Windows x64 için tek dosyadır. .NET çalışma zamanını içerir. Çalışmanı kaydet, eski uygulamayı kapat ve indirdiğin dosyayı aç.
 
-SHA-256 `23c498969baaa59f07e56898d431994abacb4df1082878a64563bfeb4a38e55c`
+SHA-256 `5f0527960e353eba0264d41111abd3ac29cfb81ad031822461cf069e61e2d766`
+
+## 3.2.1 sürümü
+
+- **Başlangıç** şeklinde değişken adını, türünü ve ilk değerini girip **+ Ekle** düğmesine basabilirsin.
+- **İşlem** penceresinde iki sayı veya değişken seçip sonucu yeni bir değişkene yazabilirsin. Örneğin `en = 5` ve `boy = 3` için `alan = en * boy` işlemi 15 verir.
+- **Görünüm → Sorunları denetle** tanımsız değişkeni ve kullanıldığı şekli gösterir. Yalnızca `ben` tanımlıysa `en` ayrı bir ad olarak değerlendirilir.
+- **Güncellemeleri kontrol et** yeni sürümü indirmeden önce onay ister ve indirilen dosyanın SHA-256 özetini doğrular.
 
 ## 3.1.2 sürümü
 
