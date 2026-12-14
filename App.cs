@@ -11,11 +11,11 @@ using System.Reflection;
 [assembly:AssemblyTitle("flowchartmakerots")]
 [assembly:AssemblyProduct("flowchartmakerots")]
 [assembly:AssemblyDescription("Türkçe akış şeması düzenleyicisi")]
-[assembly:AssemblyVersion("3.1.2.0")]
+[assembly:AssemblyVersion("3.2.1.0")]
 [assembly:System.Runtime.Versioning.SupportedOSPlatform("windows6.1")]
 
 namespace Akis {
-class Editor:Form {
+partial class Editor:Form {
     readonly Board board=new Board();
     readonly Button undo,redo,connect,erase;
     readonly ToolStripMenuItem exportPng,exportSvg,exportExe,exportJson,exportDrawio,exportFprg;
@@ -64,7 +64,10 @@ class Editor:Form {
         var top=new Panel{Dock=DockStyle.Top,Height=68,BackColor=Dark};
         var brand=Caption("flowchartmakerots",21,true,Color.White);Put(top,brand,17,6,245,28);
         Put(top,Caption("Made by Osman Tuğra Şeker",12,false,Color.FromArgb(205,224,220)),18,34,244,18);
-        var files=new FlowLayoutPanel{Dock=DockStyle.Right,Width=390,Padding=new Padding(0,14,0,0),WrapContents=false};
+        var files=new FlowLayoutPanel{Dock=DockStyle.Right,Width=588,Padding=new Padding(0,14,0,0),WrapContents=false};
+        var update=ButtonFor("Güncellemeleri kontrol et",delegate{},188,Color.FromArgb(52,78,78),Color.White,"GitHub üzerinden yeni sürüm ara");
+        update.Click+=async (s,e)=>await CheckUpdates(update);
+        files.Controls.Add(update);
         files.Controls.Add(ButtonFor("▶  Çalıştır",()=>RunChart(true,false),95,Color.FromArgb(133,239,208),Dark,"Şemayı çalıştır (F5)"));
         files.Controls.Add(ButtonFor("Adım adım",()=>RunChart(false,false),92,Color.FromArgb(52,78,78),Color.White,"Birer adım ilerle (F10)"));
 
@@ -253,7 +256,7 @@ class Editor:Form {
         using(var d=new Form{Text="Şemayı kontrol et",ClientSize=new Size(560,398),FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false,MinimizeBox=false,StartPosition=FormStartPosition.CenterParent,Font=Font,BackColor=Color.White}){
             Put(d,Caption(issues.Count==1?"1 sorun bulundu":issues.Count+" sorun bulundu",17,true,Style.Ink),18,14,520,30);
             Put(d,Caption("Hatalar çalışmayı durdurur, uyarılar durdurmaz. Satıra çift tıkla, şekil açılır.",12,false,Style.Muted),18,44,520,22);
-            var list=new ListBox{BorderStyle=BorderStyle.FixedSingle,Font=Style.Font(13),IntegralHeight=false};
+            var list=new ListBox{HorizontalScrollbar=true,BorderStyle=BorderStyle.FixedSingle,Font=Style.Font(13),IntegralHeight=false};
             foreach(var i in issues)list.Items.Add((i.Warning?"Uyarı · ":"")+(i.Box==null?"Şema":Engine.Name(i.Box))+"   —   "+i.Text);
             Put(d,list,18,70,524,250);
             int index=0;
@@ -368,7 +371,9 @@ class Editor:Form {
             string generated="",action=b==null?"":b.ActionId??"";
             bool customAction=b!=null && !presets && !delay && !varName;
             bool customActionVisible=false;
-            if(presets){
+            if(presets && !Engine.IsBranch(b.Kind) && b.Kind!=Shape.Display){
+                BuildAssignment(d,b,board.Doc,input,formula,ok,cancel,ruleText=>generated=ruleText);
+            }else if(presets){
                 int picked;double number;string variableName;
                 bool matched=Engine.MatchPreset(b.Kind,b.Rule??"",b.Label??"",out picked,out number,out variableName);
                 if(matched && (number < -1000000d || number > 1000000d || Math.Round(number,3)!=number))matched=false;
@@ -449,30 +454,21 @@ class Editor:Form {
                     Put(d,seconds,15,114,185,30);
                     Put(d,Caption("Örneğin 0,5 saniye yarım saniye bekletir.",13,false,Style.Muted),15,148,398,36);
                 }else if(varName){
-                    if(b.Kind==Shape.Data)Put(d,outputMode,15,84,404,25);
-                    var hint=Caption("",13,false,Style.Muted);
-                    Action hints=()=>hint.Text=(b.Kind==Shape.Data && outputMode.Checked)?Engine.Help(Shape.Display):Engine.Help(Shape.Data);
-                    outputMode.CheckedChanged+=(s,e)=>hints();hints();
-                    Put(d,formula,15,114,404,27);Put(d,hint,15,146,400,58);
+                    BuildInput(d,b,board.Doc,input,formula,outputMode,ok,id=>action=id);
                 }
             }
-            if(!presets && b!=null){
+            if(!presets && b!=null && !varName){
                 var choices=new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList};
                 string[] names,ids;
                 if(delay){names=new[]{"Özel süre bekle","1 saniye bekle","3 saniye bekle","5 saniye bekle"};ids=new[]{"","1","3","5"};}
-                else if(varName){
-                    names=b.Kind==Shape.Data?new[]{"Sayı iste","Metin iste","Tam sayı iste","Puan iste","Sonucu ekrana yaz","Kendi ayarım"}:new[]{"Sayı iste","Metin iste","Tam sayı iste","Puan iste","Kendi ayarım"};
-                    ids=b.Kind==Shape.Data?new[]{"sayi","metin","tam","puan","{sayi}",""}:new[]{"sayi","metin","tam","puan",""};
-                }else if(b.Kind==Shape.Database){names=new[]{"Sonraki adıma geç","Sayıyı bu çalıştırmada sakla","Saklanan sayıyı geri al"};ids=new[]{"","store","read"};}
+                else if(b.Kind==Shape.Database){names=new[]{"Sonraki adıma geç","Sayıyı bu çalıştırmada sakla","Saklanan sayıyı geri al"};ids=new[]{"","store","read"};}
                 else if(b.Kind==Shape.Start){names=new[]{"Akışı başlat","Sayıyı sıfırdan başlat","Başlangıç mesajı göster"};ids=new[]{"","zero","message"};}
                 else if(b.Kind==Shape.End){names=new[]{"Akışı bitir","Bitiş mesajı göster"};ids=new[]{"","message"};}
                 else{names=new[]{"Sonraki adıma geç","Şeklin metnini ekranda göster","Metni çalışma günlüğüne yaz"};ids=new[]{"","message","log"};}
                 if(customAction){names=names.Concat(new[]{"Kendi mesajımı ekranda göster","Kendi notumu günlüğe yaz","Kendi işlemimi yazacağım"}).ToArray();ids=ids.Concat(new[]{"customMessage","customLog","customRule"}).ToArray();}
                 int row=rule?206:88;Put(d,Caption("Ne yapsın?",14,true,Style.Ink),15,row,404,22);Put(d,choices,15,row+23,404,27);
                 choices.Items.AddRange(names);
-                int pick=Array.IndexOf(ids,delay?Engine.Number(seconds.Value):varName?formula.Text:action);
-                if(varName && action=="text")pick=1;if(varName && action=="integer")pick=2;
-                if(varName && (pick<0 || formula.Text.Length==0 || (outputMode.Checked && formula.Text!="{sayi}")))pick=ids.Length-1;
+                int pick=Array.IndexOf(ids,delay?Engine.Number(seconds.Value):action);
                 bool changing=false;choices.SelectedIndex=Math.Max(0,pick);
                 var customLabel=Caption("Gösterilecek metin",13,true,Style.Muted);
                 if(customAction){Put(d,customLabel,15,149,404,20);formula.Multiline=true;Put(d,formula,15,171,404,60);}
@@ -485,12 +481,9 @@ class Editor:Form {
                 };
                 choices.SelectedIndexChanged+=(sender,args)=>{changing=true;string id=ids[choices.SelectedIndex];
                     if(delay && id!="")seconds.Value=decimal.Parse(id);
-                    else if(varName && id!=""){action=id=="metin"?"text":id=="tam"?"integer":"";outputMode.Checked=id=="{sayi}";formula.Text=id=="tam"?"sayi":id;}
-                    else if(!delay && !varName)action=id;
+                    else if(!delay)action=id;
                     changing=false;showCustom();};
                 seconds.ValueChanged+=(sender,args)=>{if(!changing && delay)choices.SelectedIndex=Math.Max(0,Array.IndexOf(ids,Engine.Number(seconds.Value)));};
-                formula.TextChanged+=(sender,args)=>{if(!changing && varName)choices.SelectedIndex=ids.Length-1;};
-                outputMode.CheckedChanged+=(sender,args)=>{if(!changing && varName)choices.SelectedIndex=ids.Length-1;};
                 showCustom();
             }
             if(!presets){int y=b==null?101:rule?271:customActionVisible?246:149;Put(d,cancel,224,y,90,32);Put(d,ok,327,y,92,32);d.ClientSize=new Size(435,y+50);}

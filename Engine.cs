@@ -266,7 +266,7 @@ class Arithmetic {
     internal static bool IsWord(string s,string word){return String.Compare(s,word,true,new CultureInfo("tr-TR"))==0;}
     static int NumberCompare(double a,double b){return a.CompareTo(b);} // exactly, as Flowgorithm: the 15 digits (R) already make 0.1 + 0.2 equal 0.3
 }
-class Engine {
+partial class Engine {
     static readonly Regex Assignment = new Regex(@"^\s*(?<name>[\p{L}_][\p{L}\p{Nd}_]*(?:\s*\[(?:[^\[\]]|\[[^\[\]]*\])*\])?)\s*(?<op><<=|>>=|&=|\|=|\^=|\+=|-=|\*=|/=|%=|=)\s*(?<expr>.+?)\s*$");
     static readonly Regex Increment = new Regex(@"^\s*(?:(?<pre>\+\+|--)\s*(?<first>[\p{L}_][\p{L}\p{Nd}_]*(?:\s*\[(?:[^\[\]]|\[[^\[\]]*\])*\])?)|(?<second>[\p{L}_][\p{L}\p{Nd}_]*(?:\s*\[(?:[^\[\]]|\[[^\[\]]*\])*\])?)\s*(?<post>\+\+|--))\s*$");
     static long Whole(double value){if(double.IsNaN(value))return 0;value=Math.Truncate(value);if(value<=long.MinValue)return long.MinValue;if(value>=long.MaxValue)return long.MaxValue;return (long)value;} // as JavaScript: 5.7 & 3 uses 5, tanımsız is 0
@@ -532,6 +532,7 @@ class Engine {
             throw new FormatException(name+"["+Number(at)+"]: dizinin dışında. Dizi "+size+" elemanlı (0–"+(size-1)+").");
         return key;
     }
+    internal static bool ValidInputTarget(string rule)=>Regex.IsMatch(rule,@"^[\p{L}_][\p{L}\p{Nd}_]*(\[(?:[^\[\]]|\[[^\[\]]*\])+\])?$");
     public static void CheckName(string name){if(!Regex.IsMatch(name,@"^[\p{L}_][\p{L}\p{Nd}_]*$"))throw new FormatException("Değişken adı harf veya alt çizgi ile başlamalı, boşluk içermemeli.");}
 
     // ---- pre-flight validation -----------------------------------------
@@ -598,7 +599,7 @@ class Engine {
                     ? "'"+bad+"' tek başına hesaplama değil. 'sonuç = "+bad+"' yaz. Sayı çalıştırıcıda girilecekse şekli Girdi/Çıktı yap."
                     : "Hesaplamada '=' yok. Örnek: sonuç = sayı * 2"));
             }
-            if((b.Kind==Shape.Data||b.Kind==Shape.ManualInput) && !b.DataOutput && rule.Length>0 && !Regex.IsMatch(rule,@"^[\p{L}_][\p{L}\p{Nd}_]*(\[(?:[^\[\]]|\[[^\[\]]*\])+\])?$")) // a[indices[0]] too, as the runner reads it
+            if((b.Kind==Shape.Data||b.Kind==Shape.ManualInput) && !b.DataOutput && rule.Length>0 && !ValidInputTarget(rule)) // a[indices[0]] too, as the runner reads it
                 list.Add(new Issue(b,"Değişken adı harf ya da alt çizgiyle başlamalı, boşluk içermemeli."));
         }
         // Walk from the entry: shapes the run never reaches, and shapes where it stops before an End.
@@ -607,6 +608,7 @@ class Engine {
             var byId=new Dictionary<string,Box>();foreach(var b in model.Boxes)byId[b.Id]=b;
             var seen=new HashSet<string>{entry.Id};var queue=new Queue<Box>();queue.Enqueue(entry);
             while(queue.Count>0){var cur=queue.Dequeue();foreach(var e in model.Edges){Box next;if(e.From==cur.Id && seen.Add(e.To) && byId.TryGetValue(e.To,out next))queue.Enqueue(next);}}
+            CheckVariables(model,seen,list);
             // shapes from which no arrow path leads to an End: a loop with no way out never finishes
             var ends=new HashSet<string>(model.Boxes.Where(b=>b.Kind==Shape.End||!model.Edges.Any(e=>e.From==b.Id)).Select(b=>b.Id));
             for(bool grew=true;grew;){grew=false;foreach(var e in model.Edges)if(ends.Contains(e.To)&&ends.Add(e.From))grew=true;}

@@ -35,8 +35,9 @@ static class LessonExamples {
                     catch(Exception ex){MessageBox.Show(f,ex.Message,"Görsel açılamadı");}
                 }};remove.Click+=(s,e)=>{picture="";add.Text="Görsel seç…";};
             }
-            if(box.Kind==Shape.Start){Action show=()=>settings.Enabled=pick.SelectedIndex==0;pick.SelectedIndexChanged+=(s,e)=>show();show();}
-            int bottom=function?252:window?247:174;
+            Func<bool> addPending=()=>true;
+            if(box.Kind==Shape.Start) addPending=VariableEntry(f,pick,settings);
+            int bottom=function?252:247;
             // "Kendim yazacağım": a Function's own formula, or statements a Start or Window runs before its own work; any length
             var own=new TextBox{Text=Regex.Replace(box.Custom??"","\r?\n","\r\n"),Left=14,Width=465,Height=96,Multiline=true,ScrollBars=ScrollBars.Vertical,AcceptsReturn=true,MaxLength=0};
             var ownLabel=new Label{Left=14,Width=465,Height=20,Text=function?"Formül: girdileri a, b, c… diye kullan (ör. a ^ 2 + b * 3)":"Önce çalışacak işlemler (ör. sayac += 1; toplam = 0)"};
@@ -52,12 +53,52 @@ static class LessonExamples {
                 ok.Top=cancel.Top=shown?y+128:function?y:y+4;f.ClientSize=new Size(495,ok.Top+46);
             };
             if(function)pick.SelectedIndexChanged+=(s,e)=>layout();else ownCheck.CheckedChanged+=(s,e)=>layout();
+            f.FormClosing+=(s,e)=>{if(f.DialogResult==DialogResult.OK && !addPending())e.Cancel=true;};
             layout();
             if(f.ShowDialog(owner)!=DialogResult.OK)return;
             string action=function?pick.SelectedIndex.ToString():window?new[]{"","text","click"}[pick.SelectedIndex]:new[]{"","zero","message"}[pick.SelectedIndex];
             string custom=ownShown()?own.Text.Trim():"";
             modify(()=>{box.Label=label.Text;box.ActionId=action;if(pick.SelectedIndex==0 || function||window)box.Settings=settings.Text.Trim();else box.Settings="";if(variable!=null)box.Rule=variable.Text.Trim();box.Picture=picture;box.Custom=custom;});
         }
+    }
+    internal static string AddVariable(string settings,string name,string value,bool text){
+        name=name.Trim();
+        Engine.CheckName(name);
+        if(Engine.SettingItems(settings).Any(item=>String.Equals(item.Split('=',':','[')[0].Trim(),name,StringComparison.OrdinalIgnoreCase)))
+            throw new FormatException("Bu değişken zaten var. Yukarıdaki listeden değerini değiştirebilirsin.");
+        if(text){
+            if(value.Contains('"'))throw new FormatException("Metinde çift tırnak kullanma.");
+            value="\""+value+"\"";
+        }else{
+            value=value.Trim();
+            if(value.Length==0)value="0";
+            if(!Engine.ReadNumber(value,out _))throw new FormatException("İlk değer için bir sayı yaz veya Metin seç.");
+        }
+        string prefix=settings.Trim().TrimEnd(';');
+        return (prefix.Length==0?"":prefix+"; ")+name+"="+value;
+    }
+    static Func<bool> VariableEntry(Form f,ComboBox pick,TextBox settings){
+        var name=new TextBox{Left=14,Top=198,Width=137,PlaceholderText="Ör. boy"};
+        var value=new TextBox{Left=254,Top=198,Width=115,PlaceholderText="0"};
+        var type=new ComboBox{Left=159,Top=198,Width=87,DropDownStyle=ComboBoxStyle.DropDownList};
+        type.Items.AddRange(new[]{"Sayı","Metin"});type.SelectedIndex=0;
+        type.SelectedIndexChanged+=(s,e)=>value.PlaceholderText=type.SelectedIndex==0?"0":"Ör. Ada";
+        var add=ButtonAt(f,"+ Ekle",377,195,DialogResult.None);add.Width=102;
+        f.Controls.AddRange(new Control[]{name,value,type,
+            new Label{Left=14,Top=177,Width=137,Text="Değişken adı"},
+            new Label{Left=159,Top=177,Width=87,Text="Tür"},
+            new Label{Left=254,Top=177,Width=115,Text="İlk değer"}});
+        void ShowEntry(){settings.Enabled=name.Enabled=value.Enabled=type.Enabled=add.Enabled=pick.SelectedIndex==0;}
+        pick.SelectedIndexChanged+=(s,e)=>ShowEntry();ShowEntry();
+        bool Append(){
+            try{
+                settings.Text=AddVariable(settings.Text,name.Text,value.Text,type.SelectedIndex==1);
+                settings.SelectionStart=settings.Text.Length;settings.ScrollToCaret();
+                name.Clear();value.Clear();name.Focus();return true;
+            }catch(FormatException ex){MessageBox.Show(f,ex.Message,"Değişken eklenemedi");return false;}
+        }
+        add.Click+=(s,e)=>Append();
+        return ()=>pick.SelectedIndex!=0 || (name.Text=="" && value.Text=="") || Append();
     }
     public static string WindowInput(IWin32Window owner,Box box){
         using(var f=Dialog(String.IsNullOrWhiteSpace(box.Label)?"Veri girişi":box.Label.Replace('\n',' '),String.IsNullOrEmpty(box.Picture)?163:340)){
