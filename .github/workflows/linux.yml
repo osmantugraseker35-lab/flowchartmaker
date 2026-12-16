@@ -1,0 +1,23 @@
+name: Linux x64
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['*.cs', 'linux/**', '.github/workflows/linux.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet publish linux/flowchartmakerots.Linux.csproj -c Release -o dist/flowchartmakerots
+      - run: cp linux/flowchartmakerots.png linux/flowchartmakerots.desktop linux/kur.sh dist/flowchartmakerots/ && tar -C dist -czf flowchartmakerots-linux-x64.tar.gz flowchartmakerots
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flowchartmakerots-linux-x64
+          path: flowchartmakerots-linux-x64.tar.gz
+          if-no-files-found: error

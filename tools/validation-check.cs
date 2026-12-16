@@ -138,6 +138,81 @@ static class ValidationCheck {
         Check(rule=="alan = 5,25","Ondalık değer ata");
         Field("target").Text="a b";
         Check(!ok.Enabled,"Hatalı sonuç adı");
+        ValueTypeTests();
+    }
+
+    // Başlangıç and İşlem: a variable can start or be set as text or true/false, with no quotes typed by hand.
+    static void ValueTypeTests() {
+        string settings=LessonExamples.AddVariable("","isim","Ali Veli",LessonExamples.TextValue);
+        settings=LessonExamples.AddVariable(settings,"soz","O \"iyi\" dedi",LessonExamples.TextValue);
+        settings=LessonExamples.AddVariable(settings,"bos","",LessonExamples.TextValue);
+        settings=LessonExamples.AddVariable(settings,"hazir","doğru",LessonExamples.BooleanValue);
+        settings=LessonExamples.AddVariable(settings,"bitti","",LessonExamples.BooleanValue);
+        Check(LessonExamples.AddVariable("","a","dogru",LessonExamples.BooleanValue)=="a:Boolean=true" && LessonExamples.AddVariable("","a","Yanlis",LessonExamples.BooleanValue)=="a:Boolean=false","dogru / yanlis");
+        Check(settings=="isim=\"Ali Veli\"; soz='O \"iyi\" dedi'; bos=\"\"; hazir:Boolean=true; bitti:Boolean=false","Başlangıç türleri: "+settings);
+        Reject<FormatException>(()=>LessonExamples.AddVariable(settings,"hazir2","belki",LessonExamples.BooleanValue),"true veya false");
+        Reject<FormatException>(()=>LessonExamples.AddVariable(settings,"x","a\"b'c",LessonExamples.TextValue),"tırnak");
+        Reject<FormatException>(()=>LessonExamples.AddVariable(settings,"HAZIR","true",LessonExamples.BooleanValue),"zaten");
+        var c=Sample(Shape.Process,"","sayi = 1");
+        c.Boxes[0].Settings=settings;
+        var show=c.Add(Shape.Display,0,150,"");
+        show.Rule="{isim} | {soz} | {hazir} | {bitti} | {selam} | {durum} | {tam}";
+        var step=c.Boxes[1];
+        c.Edges.RemoveAll(e=>e.From==step.Id);
+        c.Link(step,show,"");c.Link(show,c.Boxes.First(b=>b.Kind==Shape.End),"");
+        using var dialog=new Form();
+        var ok=new Button();
+        string rule="";
+        var label=new TextBox{Text=step.Rule};
+        Editor.BuildAssignment(dialog,step,c,label,new TextBox{Text=step.Rule},ok,new Button(),r=>rule=r);
+        ComboBox Field(string name)=>(ComboBox)dialog.Controls[name];
+        Check(Field("operation").SelectedIndex==0 && Field("valueType").SelectedIndex==0,"Değer türü: sayı");
+        Field("target").Text="selam";
+        Field("valueType").SelectedIndex=LessonExamples.TextValue;
+        Field("first").Text="Merhaba dünya; nasılsın?";
+        Check(ok.Enabled && rule=="selam = \"Merhaba dünya; nasılsın?\"","Metin ata: "+rule);
+        Field("first").Text="Ali'nin \"kitabı\"";
+        Check(!ok.Enabled,"İki tırnak birlikte olmaz");
+        Field("first").Text="5";
+        Check(ok.Enabled && rule=="selam = \"5\"","Sayı gibi görünen metin");
+        Field("first").Text="";
+        Check(ok.Enabled && rule=="selam = \"\"","Boş metin");
+        Field("valueType").SelectedIndex=LessonExamples.BooleanValue;
+        Check(Field("first").Items.Contains("true") && Field("first").Items.Contains("false") && ok.Enabled && rule=="selam = true","Doğru / Yanlış ata: "+rule);
+        Field("first").Text="Yanlış";
+        Check(rule=="selam = false","Türkçe yanlış");
+        Field("first").Text="belki";
+        Check(!ok.Enabled,"Geçersiz mantıksal değer");
+        Field("valueType").SelectedIndex=LessonExamples.TextValue;
+        Field("first").Text="O \"iyi\" dedi";
+        Check(ok.Enabled && rule=="selam = 'O \"iyi\" dedi'","Çift tırnaklı metin");
+        Field("operation").SelectedIndex=1;
+        Check(Field("first").Items.Contains("isim"),"Toplamada değişken listesi");
+        Field("first").Text="\"Ad: \"";Field("second").Text="isim";
+        Check(ok.Enabled && rule=="selam = \"Ad: \" + isim","Metin birleştir: "+rule);
+        step.Rule="selam = \"Merhaba \" + isim; durum = true; tam = 'O \"tamam\" dedi'";
+        var engine=new Engine(c);
+        while(!engine.Finished)engine.Step(null);
+        Check(engine.LatestOutput.Contains("Ali Veli | O \"iyi\" dedi | true | false | Merhaba Ali Veli | 1 | O \"tamam\" dedi"),"Çalıştırma: "+engine.LatestOutput);
+        foreach(string text in new[]{"selam = \"Ali Veli\"","selam = 'O \"iyi\" dedi'","selam = false"}) {
+            step.Rule=step.Label=text;
+            using var reopen=new Form();
+            string again="";
+            Editor.BuildAssignment(reopen,step,c,new TextBox{Text=text},new TextBox{Text=text},new Button(),new Button(),r=>again=r);
+            var type=(ComboBox)reopen.Controls["valueType"];
+            Check(again==text && !((CheckBox)reopen.Controls.OfType<CheckBox>().First()).Checked && type.SelectedIndex==(text.EndsWith("false")?2:1),"Yeniden aç: "+text+" → "+again);
+        }
+        foreach(var path in new[]{".akis",".json",".drawio",".fprg"}) {
+            step.Rule="selam = \"Merhaba \" + isim; durum = true; tam = 'O \"tamam\" dedi'";
+            var file=Path.Combine(Path.GetTempPath(),"tur-denetimi"+path);
+            try {
+                Formats.Save(c,file);
+                var back=Formats.Load(file);
+                var run=new Engine(back);
+                while(!run.Finished)run.Step(null);
+                Check(run.LatestOutput.Contains("Ali Veli") && run.LatestOutput.Contains("Merhaba Ali Veli") && run.LatestOutput.Contains("| true | false |"),path+" dönüşümü: "+run.LatestOutput);
+            } finally { File.Delete(file); }
+        }
     }
 
     static void UpdateTests() {

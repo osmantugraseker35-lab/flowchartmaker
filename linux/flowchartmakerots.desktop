@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=flowchartmakerots
+GenericName=Akış şeması düzenleyicisi
+Comment=Türkçe akış şeması çiz, adım adım çalıştır
+Exec=flowchartmakerots %f
+Icon=flowchartmakerots
+Terminal=false
+Categories=Education;Development;
+MimeType=application/x-akis;

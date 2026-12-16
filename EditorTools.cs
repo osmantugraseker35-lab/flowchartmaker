@@ -10,8 +10,11 @@ namespace Akis;
 partial class Editor {
     const string Identifier = @"[\p{L}_][\p{L}\p{Nd}_]*";
     const string Operand = @"(?:" + Identifier + @"|[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+))";
+    const string Quoted = @"""[^""]*""|'[^']*'";
     static readonly Regex SimpleRule = new(
-        @"^\s*(?<dest>"+Identifier+@")\s*=\s*(?<a>"+Operand+@")\s*(?:(?<op>[+*/-])\s*(?<b>"+Operand+@"))?\s*$");
+        @"^\s*(?<dest>"+Identifier+@")\s*=\s*(?<a>"+Operand+"|"+Quoted+@")\s*(?:(?<op>[+*/-])\s*(?<b>"+Operand+"|"+Quoted+@"))?\s*$");
+    static readonly Regex QuotedText = new("^(?:"+Quoted+")$");
+    static readonly Regex BooleanWord = new(@"^(true|false|doğru|yanlış)$",RegexOptions.IgnoreCase|RegexOptions.CultureInvariant);
     static readonly Regex NamePattern = new("^"+Identifier+"$");
     internal static void BuildInput(Form d,Box box,Chart chart,TextBox label,TextBox formula,
                                     CheckBox output,Button ok,Action<string> changed) {
@@ -91,9 +94,28 @@ partial class Editor {
         string op=match.Groups["op"].Value;
         mode.SelectedIndex=op.Length==0?0:1+"+-*/".IndexOf(op);
         Put(d,mode,15,108,404,28);
+        // "Değer ata" can write a number or variable, a text or true / false; text needs no quotes typed by hand
+        string firstValue=match.Success?match.Groups["a"].Value:"0";
+        int kind=LessonExamples.NumberValue;
+        if(op.Length==0 && QuotedText.IsMatch(firstValue)){kind=LessonExamples.TextValue;firstValue=firstValue.Substring(1,firstValue.Length-2);}
+        else if(op.Length==0 && BooleanWord.IsMatch(firstValue))kind=LessonExamples.BooleanValue;
+        var valueTypeTitle=Title("Değer türü",273,85,146);
+        var valueType=new ComboBox{Name="valueType",DropDownStyle=ComboBoxStyle.DropDownList,Font=Style.Font(14)};
+        valueType.Items.AddRange(new[]{"Sayı / değişken","Metin","Doğru / Yanlış"});
+        valueType.SelectedIndex=kind;
+        Put(d,valueType,273,108,146,28);
         var firstTitle=Title("İlk sayı veya değişken",15,146,195);
         var secondTitle=Title("İkinci sayı veya değişken",224,146,195);
-        var first=Field("first",match.Success?match.Groups["a"].Value:"0",15,169,195);
+        var first=Field("first",firstValue,15,169,195);
+        void FirstItems(){ // the list under the first field: variables, nothing for a text, or true and false
+            string keep=first.Text;
+            int vt=mode.SelectedIndex==0?valueType.SelectedIndex:LessonExamples.NumberValue;
+            first.Items.Clear();
+            if(vt==LessonExamples.BooleanValue)first.Items.AddRange(new object[]{"true","false"});
+            else if(vt==LessonExamples.NumberValue)first.Items.AddRange(sources.Keys.OrderBy(n=>n).ToArray());
+            if(first.Text!=keep)first.Text=keep;
+        }
+        FirstItems();
         var second=Field("second",op.Length>0?match.Groups["b"].Value:"2",224,169,195);
         var targetTitle=Title("Sonuç hangi değişkene yazılsın?",15,207,404);
         var target=Field("target",match.Success?match.Groups["dest"].Value:"sayi",15,230,404);
@@ -111,7 +133,7 @@ partial class Editor {
         Put(d,hint,15,294,404,50);
         Put(d,cancel,224,383,90,32); Put(d,ok,327,383,92,32);
         d.ClientSize=new Size(435,430);
-        var controls=new Control[]{mode,firstTitle,first,secondTitle,second,targetTitle,target,help,preview};
+        var controls=new Control[]{mode,valueTypeTitle,valueType,firstTitle,first,secondTitle,second,targetTitle,target,help,preview};
         bool autoLabel=label.Text==box.Rule || label.Text==Style.Bilingual(box.Kind);
         bool internalEdit=false;
         label.TextChanged+=(_,_)=>{if(!internalEdit)autoLabel=false;};
@@ -124,28 +146,42 @@ partial class Editor {
             formula.Visible=hint.Visible=manual;
             modeTitle.Text=manual?"İşlem kuralı":"Ne yapsın?";
             first.Visible=firstTitle.Visible=!manual && index!=7;
-            firstTitle.Text=binary?"İlk sayı veya değişken":"Atanacak değer veya değişken";
+            bool assign=index==0;
+            int vt=assign?valueType.SelectedIndex:LessonExamples.NumberValue;
+            valueType.Visible=valueTypeTitle.Visible=!manual && assign;
+            mode.Width=assign?250:404;
+            firstTitle.Text=binary?"İlk sayı veya değişken":vt==LessonExamples.TextValue?"Atanacak metin (tırnak gerekmez)":
+                vt==LessonExamples.BooleanValue?"Doğru mu, yanlış mı?":"Atanacak değer veya değişken";
             firstTitle.Width=first.Width=binary?195:404;
             secondTitle.Visible=second.Visible=!manual && binary;
             string dest=target.Text.Trim(), a=first.Text.Trim(), b=second.Text.Trim();
             string error="";
             bool Valid(string s)=>NamePattern.IsMatch(s)||Engine.ReadNumber(s,out _);
+            string value=a; // what "Değer ata" writes after the =
+            if(vt==LessonExamples.TextValue){a=first.Text; // spaces at the ends of a text are kept
+                try{value=LessonExamples.QuoteText(a);}catch(FormatException ex){error=ex.Message;}}
+            else if(vt==LessonExamples.BooleanValue){
+                if(LessonExamples.ReadFlag(a,out bool flag))value=flag?"true":"false";else error="true veya false seç.";}
+            bool TextOperand(string s)=>index==1 && QuotedText.IsMatch(s); // "Ad: " + ad joins texts
             if(!NamePattern.IsMatch(dest))error="Geçerli bir değişken adı yaz. Örnek: alan";
-            else if(index!=7 && !Valid(a) && !(index==0 && Regex.IsMatch(a,"^(\"[^\"]*\"|'[^']*')$")))
-                error="Bir sayı veya değişken seç."+(index==0?" Metni tırnak içine al.":"");
-            else if(binary && !Valid(b))error="İkinci sayıyı veya değişkeni seç.";
+            else if(error!=""){}
+            else if(vt==LessonExamples.NumberValue && index!=7 && !Valid(a) && !(index==0 && QuotedText.IsMatch(a)) && !TextOperand(a))
+                error="Bir sayı veya değişken seç."+(index==0?" Metin yazacaksan Değer türü olarak Metin seç.":"");
+            else if(binary && !Valid(b) && !TextOperand(b))error="İkinci sayıyı veya değişkeni seç.";
             else if(index==4 && Engine.ReadNumber(b,out double n) && n==0)error="Bölen sıfır olamaz.";
-            var operands=(binary?new[]{a,b}:index==7?Array.Empty<string>():new[]{a})
+            var operands=(binary?new[]{a,b}:index==7||vt!=LessonExamples.NumberValue?Array.Empty<string>():new[]{a})
                 .Where(v=>NamePattern.IsMatch(v) && !Engine.Constant(v))
                 .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
             string missing=operands.FirstOrDefault(v=>!sources.ContainsKey(v));
             help.ForeColor=missing==null?Style.Muted:Color.Firebrick;
             help.Text=missing!=null?"“"+missing+"” için başka bir şekilde tanım bulunamadı.":
+                vt==LessonExamples.TextValue?"Yazdığın metin olduğu gibi kaydedilir. Ekranda {"+(dest==""?"ad":dest)+"} ile gösterebilirsin.":
+                vt==LessonExamples.BooleanValue?"Kararda kullanabilirsin. Örnek: "+(dest==""?"ok":dest)+" == true":
                 operands.Length==0?"Listeden seç veya yeni bir değişken adı yaz.":
                 string.Join("    •    ",operands.Select(v=>v+" → "+sources[v]));
             if(error=="" && missing!=null)error="Böyle bir değişken yok: "+missing;
             string expr=index switch {
-                0=>a, 5=>a+" * 2", 6=>a+" * "+a, 7=>"0",
+                0=>value, 5=>a+" * 2", 6=>a+" * "+a, 7=>"0",
                 _=>a+" "+"+-*/"[index-1]+" "+b
             };
             ok.Enabled=manual || error=="";
@@ -165,7 +201,12 @@ partial class Editor {
             hasDraft=true; Sync();
         };
         foreach(var c in new Control[]{first,second,target,formula})c.TextChanged+=(_,_)=>Sync();
-        mode.SelectedIndexChanged+=(_,_)=>Sync();
+        mode.SelectedIndexChanged+=(_,_)=>{FirstItems();Sync();};
+        valueType.SelectedIndexChanged+=(_,_)=>{
+            FirstItems();
+            first.Text=valueType.SelectedIndex==LessonExamples.TextValue?"":valueType.SelectedIndex==LessonExamples.BooleanValue?"true":"0";
+            Sync();
+        };
         Sync();
     }
 }

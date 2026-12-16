@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Android sürümü: şema motoru, dosya biçimleri ve değişken araçları Windows sürümüyle aynı kaynak dosyalardan derlenir. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-android</TargetFramework>
+    <SupportedOSPlatformVersion>23</SupportedOSPlatformVersion>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Akis</RootNamespace>
+    <AssemblyName>flowchartmakerots</AssemblyName>
+    <ApplicationId>com.osmantugraseker.flowchartmakerots</ApplicationId>
+    <ApplicationTitle>flowchartmakerots</ApplicationTitle>
+    <ApplicationVersion>3</ApplicationVersion>
+    <ApplicationDisplayVersion>3.3.0</ApplicationDisplayVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <AndroidPackageFormat>apk</AndroidPackageFormat>
+    <RuntimeIdentifiers>android-arm64;android-arm;android-x64</RuntimeIdentifiers>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <NoWarn>$(NoWarn);CA1416;CA1422;XA4218</NoWarn>
+    <DefineConstants>$(DefineConstants);NO_GDI</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="*.cs" />
+    <Compile Include="../Engine.cs;../VariableChecks.cs;../Model.cs;../Formats.cs;../LessonLogic.cs;../Layout.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- .akis dosyaları XmlSerializer ile okunur: Chart, Box ve Edge türleri kırpılmamalı. -->
+    <TrimmerRootAssembly Include="flowchartmakerots" RootMode="All" />
+  </ItemGroup>
+</Project>
