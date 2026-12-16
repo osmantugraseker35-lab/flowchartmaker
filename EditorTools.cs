@@ -161,7 +161,7 @@ partial class Editor {
             if(vt==LessonExamples.TextValue){a=first.Text; // spaces at the ends of a text are kept
                 try{value=LessonExamples.QuoteText(a);}catch(FormatException ex){error=ex.Message;}}
             else if(vt==LessonExamples.BooleanValue){
-                if(Engine.ReadBoolean(a,out bool flag))value=flag?"true":"false";else error="true veya false seç.";}
+                if(LessonExamples.ReadFlag(a,out bool flag))value=flag?"true":"false";else error="true veya false seç.";}
             bool TextOperand(string s)=>index==1 && QuotedText.IsMatch(s); // "Ad: " + ad joins texts
             if(!NamePattern.IsMatch(dest))error="Geçerli bir değişken adı yaz. Örnek: alan";
             else if(error!=""){}

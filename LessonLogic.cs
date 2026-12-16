@@ -20,7 +20,7 @@ static partial class LessonExamples {
         if(kind==TextValue)value=QuoteText(value);
         else if(kind==BooleanValue){
             bool flag=false;
-            if(value.Trim().Length>0 && !Engine.ReadBoolean(value,out flag))throw new FormatException("Doğru / Yanlış için true veya false yaz.");
+            if(value.Trim().Length>0 && !ReadFlag(value,out flag))throw new FormatException("Doğru / Yanlış için true veya false yaz.");
             name+=":Boolean";value=flag?"true":"false";
         }else{
             value=value.Trim();
@@ -29,6 +29,13 @@ static partial class LessonExamples {
         }
         string prefix=settings.Trim().TrimEnd(';');
         return (prefix.Length==0?"":prefix+"; ")+name+"="+value;
+    }
+    // true / false, doğru / yanlış, and doğru / yanlış typed without Turkish letters (dogru / yanlis), as people type them.
+    internal static bool ReadFlag(string value,out bool flag){
+        string v=(value??"").Trim().ToLowerInvariant();
+        if(v=="dogru"){flag=true;return true;}
+        if(v=="yanlis"){flag=false;return true;}
+        return Engine.ReadBoolean(value,out flag);
     }
     // Text as the engine reads it: "Ali", or 'O "iyi" dedi' when the text has a double quote. Both kinds of quote can't be written.
     internal static string QuoteText(string value){

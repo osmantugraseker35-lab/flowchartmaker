@@ -87,7 +87,7 @@ static class Dialogs {
     public static string Value(string value, int kind, bool allowVariable) {
         if (kind == LessonExamples.TextValue) return LessonExamples.QuoteText(value);
         if (kind == LessonExamples.BooleanValue) {
-            if (!Engine.ReadBoolean(value, out bool flag)) throw new FormatException("Doğru / Yanlış için true veya false yaz.");
+            if (!LessonExamples.ReadFlag(value, out bool flag)) throw new FormatException("Doğru / Yanlış için true veya false yaz.");
             return flag ? "true" : "false";
         }
         value = value.Trim();

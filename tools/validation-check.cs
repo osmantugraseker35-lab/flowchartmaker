@@ -148,6 +148,7 @@ static class ValidationCheck {
         settings=LessonExamples.AddVariable(settings,"bos","",LessonExamples.TextValue);
         settings=LessonExamples.AddVariable(settings,"hazir","doğru",LessonExamples.BooleanValue);
         settings=LessonExamples.AddVariable(settings,"bitti","",LessonExamples.BooleanValue);
+        Check(LessonExamples.AddVariable("","a","dogru",LessonExamples.BooleanValue)=="a:Boolean=true" && LessonExamples.AddVariable("","a","Yanlis",LessonExamples.BooleanValue)=="a:Boolean=false","dogru / yanlis");
         Check(settings=="isim=\"Ali Veli\"; soz='O \"iyi\" dedi'; bos=\"\"; hazir:Boolean=true; bitti:Boolean=false","Başlangıç türleri: "+settings);
         Reject<FormatException>(()=>LessonExamples.AddVariable(settings,"hazir2","belki",LessonExamples.BooleanValue),"true veya false");
         Reject<FormatException>(()=>LessonExamples.AddVariable(settings,"x","a\"b'c",LessonExamples.TextValue),"tırnak");

@@ -1,7 +1,7 @@
 using System;
 using System.IO;
 using System.Drawing;
-#if !ANDROID
+#if !NO_GDI
 using System.Drawing.Drawing2D; // the Android app draws with its own canvas (android/ChartView.cs)
 #endif
 using System.Collections.Generic;
@@ -224,7 +224,7 @@ static class Style {
         return new SizeF(w, h);
     }
 
-#if !ANDROID
+#if !NO_GDI
     public static Font Font(float size, bool bold = false) {
         return new Font("Segoe UI", size, bold ? FontStyle.Bold : FontStyle.Regular, GraphicsUnit.Pixel);
     }
@@ -308,7 +308,7 @@ static class Style {
         return 15;
     }
 
-#if !ANDROID
+#if !NO_GDI
     public static Font Fit(Graphics g, string text, Shape k, RectangleF area, float overrideSize) {
         float size = overrideSize > 0 ? overrideSize : BaseFont(k);
         bool bold = k != Shape.Note;
@@ -327,7 +327,7 @@ static class Style {
     public static string[] Names = { "Başlangıç / Bitiş", "İşlem", "Karar", "Girdi / Çıktı", "Elle giriş", "Ekran çıktısı", "Belge", "Veri tabanı", "Hazırlık", "Alt süreç", "Gecikme", "Bağlayıcı", "Elle işlem", "Sayfa geçişi", "Başlangıç", "Bitiş", "Not", "Döngü", "Fonksiyon", "Pencere" };
     public static string Bilingual(Shape k) { return Names[(int)k] + "\n" + English[(int)k]; }
 
-#if !ANDROID
+#if !NO_GDI
     public static StringFormat Center() {
         return new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter };
     }

@@ -18,6 +18,7 @@
     <RuntimeIdentifiers>android-arm64;android-arm;android-x64</RuntimeIdentifiers>
     <InvariantGlobalization>false</InvariantGlobalization>
     <NoWarn>$(NoWarn);CA1416;CA1422;XA4218</NoWarn>
+    <DefineConstants>$(DefineConstants);NO_GDI</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="*.cs" />
