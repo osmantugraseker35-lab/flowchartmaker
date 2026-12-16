@@ -12,6 +12,7 @@ SHA-256 `5f0527960e353eba0264d41111abd3ac29cfb81ad031822461cf069e61e2d766`
 
 ## Geliştirme sürümü
 
+- **Android sürümü** (`android/` klasörü): aynı şema motoru ve dosya biçimleriyle telefonda şema çiz, düzenle, adım adım çalıştır. `.akis`, `.fprg`, `.drawio` ve `.json` dosyalarını açar ve kaydeder. [Derleme notları](android/README.md)
 - **Başlangıç** şeklinde değişkenin türünü **Sayı**, **Metin** veya **Doğru / Yanlış** seçebilirsin. Metin için tırnak yazman gerekmez; `O "iyi" dedi` gibi çift tırnaklı metinler de eklenir.
 - **İşlem → Değer ata** penceresinde yeni **Değer türü** seçimi var. Metin seçince yazdığın metin tırnak gerekmeden atanır (`selam = "Merhaba dünya"`), Doğru / Yanlış seçince `true` veya `false` atanır. Kaydedilen işlem yeniden açıldığında tür doğru görünür.
 - **Toplama** işleminde tırnaklı metin ile değişken birleştirilebilir: `selam = "Ad: " + isim`.
