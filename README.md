@@ -10,6 +10,12 @@ Windows x64 için tek dosyadır. .NET çalışma zamanını içerir. Çalışman
 
 SHA-256 `5f0527960e353eba0264d41111abd3ac29cfb81ad031822461cf069e61e2d766`
 
+## Geliştirme sürümü
+
+- **Başlangıç** şeklinde değişkenin türünü **Sayı**, **Metin** veya **Doğru / Yanlış** seçebilirsin. Metin için tırnak yazman gerekmez; `O "iyi" dedi` gibi çift tırnaklı metinler de eklenir.
+- **İşlem → Değer ata** penceresinde yeni **Değer türü** seçimi var. Metin seçince yazdığın metin tırnak gerekmeden atanır (`selam = "Merhaba dünya"`), Doğru / Yanlış seçince `true` veya `false` atanır. Kaydedilen işlem yeniden açıldığında tür doğru görünür.
+- **Toplama** işleminde tırnaklı metin ile değişken birleştirilebilir: `selam = "Ad: " + isim`.
+
 ## 3.2.1 sürümü
 
 - **Başlangıç** şeklinde değişken adını, türünü ve ilk değerini girip **+ Ekle** düğmesine basabilirsin.

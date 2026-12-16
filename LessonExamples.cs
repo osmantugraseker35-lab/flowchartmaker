@@ -61,28 +61,39 @@ static class LessonExamples {
             modify(()=>{box.Label=label.Text;box.ActionId=action;if(pick.SelectedIndex==0 || function||window)box.Settings=settings.Text.Trim();else box.Settings="";if(variable!=null)box.Rule=variable.Text.Trim();box.Picture=picture;box.Custom=custom;});
         }
     }
-    internal static string AddVariable(string settings,string name,string value,bool text){
+    public const int NumberValue=0,TextValue=1,BooleanValue=2; // the "Tür" choices of the Start shape and the Process shape
+    internal static string AddVariable(string settings,string name,string value,bool text){return AddVariable(settings,name,value,text?TextValue:NumberValue);}
+    internal static string AddVariable(string settings,string name,string value,int kind){
         name=name.Trim();
         Engine.CheckName(name);
         if(Engine.SettingItems(settings).Any(item=>String.Equals(item.Split('=',':','[')[0].Trim(),name,StringComparison.OrdinalIgnoreCase)))
             throw new FormatException("Bu değişken zaten var. Yukarıdaki listeden değerini değiştirebilirsin.");
-        if(text){
-            if(value.Contains('"'))throw new FormatException("Metinde çift tırnak kullanma.");
-            value="\""+value+"\"";
+        if(kind==TextValue)value=QuoteText(value);
+        else if(kind==BooleanValue){
+            bool flag=false;
+            if(value.Trim().Length>0 && !Engine.ReadBoolean(value,out flag))throw new FormatException("Doğru / Yanlış için true veya false yaz.");
+            name+=":Boolean";value=flag?"true":"false";
         }else{
             value=value.Trim();
             if(value.Length==0)value="0";
-            if(!Engine.ReadNumber(value,out _))throw new FormatException("İlk değer için bir sayı yaz veya Metin seç.");
+            if(!Engine.ReadNumber(value,out _))throw new FormatException("İlk değer için bir sayı yaz veya türü Metin seç.");
         }
         string prefix=settings.Trim().TrimEnd(';');
         return (prefix.Length==0?"":prefix+"; ")+name+"="+value;
+    }
+    // Text as the engine reads it: "Ali", or 'O "iyi" dedi' when the text has a double quote. Both kinds of quote can't be written.
+    internal static string QuoteText(string value){
+        value=(value??"").Replace("\r","").Replace("\n"," ");
+        if(!value.Contains('"'))return "\""+value+"\"";
+        if(!value.Contains('\''))return "'"+value+"'";
+        throw new FormatException("Metinde hem çift tırnak (\") hem tek tırnak (') birlikte kullanılamaz.");
     }
     static Func<bool> VariableEntry(Form f,ComboBox pick,TextBox settings){
         var name=new TextBox{Left=14,Top=198,Width=137,PlaceholderText="Ör. boy"};
         var value=new TextBox{Left=254,Top=198,Width=115,PlaceholderText="0"};
         var type=new ComboBox{Left=159,Top=198,Width=87,DropDownStyle=ComboBoxStyle.DropDownList};
-        type.Items.AddRange(new[]{"Sayı","Metin"});type.SelectedIndex=0;
-        type.SelectedIndexChanged+=(s,e)=>value.PlaceholderText=type.SelectedIndex==0?"0":"Ör. Ada";
+        type.Items.AddRange(new[]{"Sayı","Metin","Doğru / Yanlış"});type.SelectedIndex=0;type.DropDownWidth=130;
+        type.SelectedIndexChanged+=(s,e)=>value.PlaceholderText=type.SelectedIndex==NumberValue?"0":type.SelectedIndex==TextValue?"Ör. Ada":"true / false";
         var add=ButtonAt(f,"+ Ekle",377,195,DialogResult.None);add.Width=102;
         f.Controls.AddRange(new Control[]{name,value,type,
             new Label{Left=14,Top=177,Width=137,Text="Değişken adı"},
@@ -92,7 +103,7 @@ static class LessonExamples {
         pick.SelectedIndexChanged+=(s,e)=>ShowEntry();ShowEntry();
         bool Append(){
             try{
-                settings.Text=AddVariable(settings.Text,name.Text,value.Text,type.SelectedIndex==1);
+                settings.Text=AddVariable(settings.Text,name.Text,value.Text,type.SelectedIndex);
                 settings.SelectionStart=settings.Text.Length;settings.ScrollToCaret();
                 name.Clear();value.Clear();name.Focus();return true;
             }catch(FormatException ex){MessageBox.Show(f,ex.Message,"Değişken eklenemedi");return false;}
