@@ -6,6 +6,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using Avalonia.Threading;
 
 namespace Akis;
 
@@ -33,7 +34,64 @@ class BoardView : Control {
 
     static readonly Color Accent = Shapes.C(Style.Accent), Ink = Shapes.C(Style.Ink);
 
-    public BoardView() { Focusable = true; ClipToBounds = true; }
+    public BoardView() {
+        Focusable = true; ClipToBounds = true;
+        InputElement.SetIsHoldingEnabled(this, false); // a long press is handled below, once
+        hold.Tick += (_, _) => Held();
+    }
+
+    // ---- touch (Android): two fingers zoom and pan, a double tap edits, a long press opens the menu
+    readonly Dictionary<IPointer, Point> touches = new();
+    bool pinching;
+    double pinchDistance; Point pinchMid;
+    readonly DispatcherTimer hold = new() { Interval = TimeSpan.FromMilliseconds(550) };
+    IPointer holdPointer; Point holdAt;
+    DateTime lastTap = DateTime.MinValue; Point lastTapAt;
+    static double Distance(Point a, Point b) => Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y));
+    void StopHold() { hold.Stop(); holdPointer = null; }
+    void Held() {
+        var pointer = holdPointer; StopHold();
+        if (pointer == null || pinching) return;
+        bool pending = (dragging || resizing) && moved;
+        dragging = panning = resizing = rubber = moved = false; vGuide = hGuide = double.NaN;
+        if (pending) Modified();
+        pointer.Capture(null);
+        var p = World(holdAt);
+        if (!InSel(p)) { Sel.Clear(); var hb = Hit(p); if (hb != null) Sel.Add(hb); Wire = hb == null ? HitEdge(p) : null; }
+        UpdateState(); InvalidateVisual();
+        ContextMenu?.Open(this);
+    }
+    // true: the event belonged to a two-finger gesture
+    bool PinchPressed(PointerPressedEventArgs e) {
+        if (e.Pointer.Type != PointerType.Touch) return false;
+        touches[e.Pointer] = e.GetPosition(this);
+        if (touches.Count < 2) return false;
+        StopHold();
+        bool pending = (dragging || resizing) && moved;
+        dragging = panning = resizing = rubber = moved = false; vGuide = hGuide = double.NaN;
+        if (pending) Modified();
+        var pts = touches.Values.Take(2).ToArray();
+        pinching = true; pinchDistance = Math.Max(1, Distance(pts[0], pts[1])); pinchMid = new Point((pts[0].X + pts[1].X) / 2, (pts[0].Y + pts[1].Y) / 2);
+        e.Pointer.Capture(this); e.Handled = true; return true;
+    }
+    bool PinchMoved(PointerEventArgs e) {
+        if (e.Pointer.Type != PointerType.Touch || !touches.ContainsKey(e.Pointer)) return false;
+        touches[e.Pointer] = e.GetPosition(this);
+        if (!pinching) return false;
+        if (touches.Count < 2) return true;
+        var pts = touches.Values.Take(2).ToArray();
+        double d = Math.Max(1, Distance(pts[0], pts[1])); var mid = new Point((pts[0].X + pts[1].X) / 2, (pts[0].Y + pts[1].Y) / 2);
+        ox += mid.X - pinchMid.X; oy += mid.Y - pinchMid.Y;
+        ScaleAt(d / pinchDistance, mid);
+        pinchDistance = d; pinchMid = mid; InvalidateVisual(); return true;
+    }
+    bool PinchReleased(PointerEventArgs e) {
+        if (e.Pointer.Type != PointerType.Touch) return false;
+        touches.Remove(e.Pointer);
+        if (!pinching) return false;
+        if (touches.Count == 0) pinching = false;
+        e.Pointer.Capture(null); return true;
+    }
     public Box Selected => Sel.Count > 0 ? Sel[0] : null;
     public bool CanUndo => undo.Count > 0;
     public bool CanRedo => redo.Count > 0;
@@ -143,8 +201,15 @@ class BoardView : Control {
     }
     protected override void OnPointerPressed(PointerPressedEventArgs e) {
         base.OnPointerPressed(e); Focus();
+        if (PinchPressed(e) || pinching) return;
         var props = e.GetCurrentPoint(this).Properties; var pos = e.GetPosition(this);
         start = last = pos; moved = false;
+        bool touch = e.Pointer.Type == PointerType.Touch, doubleTap = false;
+        if (touch) {
+            doubleTap = (DateTime.UtcNow - lastTap).TotalMilliseconds < 450 && Distance(pos, lastTapAt) < 32;
+            lastTap = doubleTap ? DateTime.MinValue : DateTime.UtcNow; lastTapAt = pos;
+            if (!ReadOnly && !Linking && !Erasing && !doubleTap) { holdPointer = e.Pointer; holdAt = pos; hold.Start(); }
+        }
         bool ctrl = e.KeyModifiers.HasFlag(KeyModifiers.Control);
         if (props.IsMiddleButtonPressed || (ReadOnly && props.IsLeftButtonPressed)) { panning = true; panFrom = new Point(ox, oy); e.Pointer.Capture(this); return; }
         if (ReadOnly) return;
@@ -155,7 +220,7 @@ class BoardView : Control {
             UpdateState(); return;
         }
         if (!props.IsLeftButtonPressed) return;
-        if (e.ClickCount == 2 && !Linking && !Erasing) {
+        if ((e.ClickCount == 2 || doubleTap) && !Linking && !Erasing) {
             var hb = Hit(p);
             if (hb != null) { if (!Sel.Contains(hb)) { Sel.Clear(); Sel.Add(hb); } Front(hb); Wire = null; }
             else { var he = HitEdge(p); if (he != null) { Sel.Clear(); Wire = he; } }
@@ -204,7 +269,9 @@ class BoardView : Control {
     }
     protected override void OnPointerMoved(PointerEventArgs e) {
         base.OnPointerMoved(e);
+        if (PinchMoved(e)) return;
         var pos = e.GetPosition(this); last = pos;
+        if (holdPointer != null && Distance(pos, holdAt) > 10) StopHold();
         bool alt = e.KeyModifiers.HasFlag(KeyModifiers.Alt);
         if (panning) { ox = panFrom.X + pos.X - start.X; oy = panFrom.Y + pos.Y - start.Y; InvalidateVisual(); return; }
         if (dragging && Sel.Count > 0) {
@@ -253,6 +320,8 @@ class BoardView : Control {
     }
     protected override void OnPointerReleased(PointerReleasedEventArgs e) {
         base.OnPointerReleased(e);
+        StopHold();
+        if (PinchReleased(e)) return;
         if ((dragging || resizing) && moved) Modified();
         if (rubber) {
             if (rubberRect.Width * Zoom > 3 && rubberRect.Height * Zoom > 3) {
@@ -266,6 +335,7 @@ class BoardView : Control {
     }
     protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e) {
         base.OnPointerCaptureLost(e);
+        if (pinching) return;
         bool pending = (dragging || resizing) && moved;
         dragging = panning = resizing = rubber = moved = false; handle = -1; vGuide = hGuide = double.NaN;
         if (pending) Modified();

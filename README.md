@@ -1,18 +1,18 @@
 # flowchartmakerots
 
-Windows ve Linux için Türkçe akış şeması düzenleyicisi. Akış çiz, adım adım çalıştır ve sonucu test et.
+Windows, Linux ve Android için Türkçe akış şeması düzenleyicisi. Akış çiz, adım adım çalıştır ve sonucu test et.
 
 ## Windows x64 sürümünü indir
 
-[**flowchartmakerots.exe 3.4.1 indir**](https://github.com/osmantugraseker35-lab/flowchartmaker/raw/main/flowchartmakerots.exe) · [Windows derlemesi ve testler](https://github.com/osmantugraseker35-lab/flowchartmaker/actions/workflows/windows.yml)
+[**flowchartmakerots.exe 3.4.2 indir**](https://github.com/osmantugraseker35-lab/flowchartmaker/raw/main/flowchartmakerots.exe) · [Windows derlemesi ve testler](https://github.com/osmantugraseker35-lab/flowchartmaker/actions/workflows/windows.yml)
 
 Windows x64 için tek dosyadır. .NET çalışma zamanını içerir. Çalışmanı kaydet, eski uygulamayı kapat ve indirdiğin dosyayı aç.
 
-SHA-256 `91b843bef3edf507fcf8af062d41b2bee06d4263170926dfa51e38f920c44f31`
+SHA-256 `e165b2bd998711dd59fe3ac4bb5af341a96fd599f84e11393ca6d9c4c292ec95`
 
 ## Linux x64 sürümünü indir
 
-[**flowchartmakerots-linux-x64.tar.gz 3.4.1 indir**](https://github.com/osmantugraseker35-lab/flowchartmaker/raw/main/flowchartmakerots-linux-x64.tar.gz) · [Linux derlemesi ve testler](https://github.com/osmantugraseker35-lab/flowchartmaker/actions/workflows/linux.yml)
+[**flowchartmakerots-linux-x64.tar.gz 3.4.2 indir**](https://github.com/osmantugraseker35-lab/flowchartmaker/raw/main/flowchartmakerots-linux-x64.tar.gz) · [Linux derlemesi ve testler](https://github.com/osmantugraseker35-lab/flowchartmaker/actions/workflows/linux.yml)
 
 Tek dosyadır, .NET çalışma zamanını içerir. Arşivi aç ve çalıştır:
 
@@ -23,7 +23,20 @@ tar xzf flowchartmakerots-linux-x64.tar.gz
 
 Aynı şema motorunu ve dosya biçimlerini (.akis, .json, .drawio, .fprg) kullanır; Windows'ta kaydedilen şema Linux'ta açılır. Linux sürümünde EXE, SVG dışa aktarma ve yazdırma yoktur.
 
-SHA-256 `099cef93bc5cdbeff436605ec19abc861f597fa8690deaa077b7b6639596ad7d`
+SHA-256 `481a91e0429f62090cb5687ed4db28b81fca3d94e883e54d0f8e0047200c4dbb`
+
+## Android sürümünü indir
+
+[**flowchartmakerots.apk 3.4.2 indir**](https://github.com/osmantugraseker35-lab/flowchartmaker/raw/main/flowchartmakerots.apk)
+
+Android 7 ve üstü için. Dosyayı telefonda aç; "bilinmeyen kaynaklardan yükleme" izni istenirse ver. Telefonda şekle uzun basınca menü açılır, iki parmakla yakınlaştırılır.
+
+SHA-256 `e64e1aa21564ab76366a835d253744b5c887d8600663d70d2476844bdd604035`
+
+## 3.4.2 sürümü
+
+- Dil değişince şema da değişir: örnek şemanın yazıları (Bir sayı gir / Enter a number …), Başlangıç / Start, Bitiş / End ve karar okları (Evet / Yes, Hayır / No) seçilen dilde yazılır. Kendi yazdığın yazılar olduğu gibi kalır.
+- Android sürümü (APK).
 
 ## 3.4.1 sürümü
 

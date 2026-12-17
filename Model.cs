@@ -78,6 +78,41 @@ public class Chart {
     }
 
     public static Chart Example() { return EvenOdd(); }
+
+    // The example's texts and the Evet / Hayır arrows, in Turkish and in English.
+    static readonly (string tr, string en)[] ExampleTexts = {
+        ("Bir sayı gir", "Enter a number"), ("Sayı çift mi?", "Is the number even?"), ("“Çift” yaz", "Write “Even”"), ("“Tek” yaz", "Write “Odd”") };
+    static readonly (string tr, string en)[] ExampleOutputs = { ("Çift", "Even"), ("Tek", "Odd") };
+    static string Swap(string s, (string tr, string en)[] pairs, bool english) {
+        foreach (var (tr, en) in pairs) { if (english && s == tr) return en; if (!english && s == en) return tr; }
+        return s;
+    }
+    // After the language changes: the example's texts and the decision arrows (Evet / Yes, Hayır / No) are written
+    // in the new language. Anything else the person wrote stays as it is. True when something changed.
+    public bool Relabel(bool english) {
+        bool changed = false;
+        void Set(string old, string now, Action<string> apply) { if (now != old) { apply(now); changed = true; } }
+        foreach (var b in Boxes) {
+            string label = b.Label ?? "";
+            bool example = ExampleTexts.Any(p => label == p.tr || label == p.en);
+            Set(label, Swap(label, ExampleTexts, english), v => b.Label = v);
+            // only the example's own outputs: a "Tek" written by the person in another shape is left alone
+            if (example && b.Rule != null) Set(b.Rule, Swap(b.Rule, ExampleOutputs, english), v => b.Rule = v);
+            if (b.Kind == Shape.Start || b.Kind == Shape.End) {
+                string bilingual = Style.Bilingual(b.Kind), plain = b.Kind == Shape.Start ? "Start" : "End";
+                if (english && label == bilingual) Set(label, plain, v => b.Label = v);
+                else if (!english && label == plain) Set(label, bilingual, v => b.Label = v);
+            }
+        }
+        foreach (var e in Edges) {
+            string l = (e.Label ?? "").Trim();
+            if (english && Engine.IsYes(l) && l != "Yes") Set(e.Label, "Yes", v => e.Label = v);
+            else if (english && Engine.IsNo(l) && l != "No") Set(e.Label, "No", v => e.Label = v);
+            else if (!english && Engine.IsYes(l) && l != "Evet") Set(e.Label, "Evet", v => e.Label = v);
+            else if (!english && Engine.IsNo(l) && l != "Hayır") Set(e.Label, "Hayır", v => e.Label = v);
+        }
+        return changed;
+    }
     static Chart EvenOdd() {
         Chart d = new Chart();
         Box a = d.Add(Shape.Start, 0, 0, Lang.Pick(Style.Bilingual(Shape.Start), "Start"));

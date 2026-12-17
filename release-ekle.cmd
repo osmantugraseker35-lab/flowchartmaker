@@ -1,6 +1,6 @@
 <# :
 @echo off
-rem Cift tikla: GitHub Releases'e son surumu (Windows exe + Linux paketi) ekler.
+rem Cift tikla: GitHub Releases'e son surumu (Windows exe, Linux paketi, Android apk) ekler.
 powershell -NoProfile -ExecutionPolicy Bypass -Command "$s = Get-Content -LiteralPath '%~f0' -Raw -Encoding UTF8; Invoke-Expression $s"
 echo.
 pause
@@ -18,7 +18,7 @@ $owner = 'osmantugraseker35-lab'
 $repo = 'flowchartmaker'
 $raw = "https://raw.githubusercontent.com/$owner/$repo/main"
 $api = "https://api.github.com/repos/$owner/$repo"
-$files = @('flowchartmakerots.exe', 'flowchartmakerots-linux-x64.tar.gz')
+$files = @('flowchartmakerots.exe', 'flowchartmakerots-linux-x64.tar.gz', 'flowchartmakerots.apk')
 
 function Say($text, $color = 'White') { Write-Host $text -ForegroundColor $color }
 
@@ -54,7 +54,7 @@ try {
     try { $release = Invoke-RestMethod "$api/releases/tags/$tag" -Headers $headers -UseBasicParsing -UserAgent 'flowchartmakerots-release' } catch { $release = $null }
     if ($release -eq $null) {
         Say "Surum olusturuluyor: $tag" 'Gray'
-        $notes = "flowchartmakerots $version`n`n- Windows: flowchartmakerots.exe (cift tikla, kurulum gerekmez)`n- Linux x64: flowchartmakerots-linux-x64.tar.gz (tar xzf, sonra ./flowchartmakerots)`n`nSHA-256 degerleri SHA256SUMS.txt icinde."
+        $notes = "flowchartmakerots $version`n`n- Windows: flowchartmakerots.exe (cift tikla, kurulum gerekmez)`n- Linux x64: flowchartmakerots-linux-x64.tar.gz (tar xzf, sonra ./flowchartmakerots)`n- Android: flowchartmakerots.apk (telefona indir, ac, yukle)`n`nSHA-256 degerleri SHA256SUMS.txt icinde."
         $body = @{ tag_name = $tag; target_commitish = 'main'; name = "flowchartmakerots $version"; body = $notes } | ConvertTo-Json
         $release = Invoke-RestMethod "$api/releases" -Method Post -Headers $headers -Body ([Text.Encoding]::UTF8.GetBytes($body)) -ContentType 'application/json; charset=utf-8' -UseBasicParsing -UserAgent 'flowchartmakerots-release'
     }

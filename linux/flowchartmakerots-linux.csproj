@@ -8,7 +8,7 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <InvariantGlobalization>false</InvariantGlobalization>
     <NoWarn>CS8632</NoWarn>
-    <Version>3.4.1</Version>
+    <Version>3.4.2</Version>
     <Product>flowchartmakerots</Product>
     <AvaloniaTelemetryOptOut>true</AvaloniaTelemetryOptOut>
   </PropertyGroup>

@@ -13,7 +13,11 @@ using Avalonia.Threading;
 namespace Akis;
 
 // Runs a chart step by step or on a timer, asks for input, shows the output, the variables and the trace: the Windows runner, on Linux.
-class RunWindow : Window {
+class RunView : DockPanel {
+    // closes what the runner is shown in: its window, or its layer on a phone
+    public Action Closer;
+    void Close() => Closer?.Invoke();
+    bool started;
     readonly BoardView canvas = new() { ReadOnly = true };
     readonly Chart model;
     readonly DispatcherTimer clock = new() { Interval = TimeSpan.FromMilliseconds(780) };
@@ -31,10 +35,10 @@ class RunWindow : Window {
 
     static TextBlock Text(double size, bool bold) => new() { FontSize = size, FontWeight = bold ? FontWeight.Bold : FontWeight.Normal, Foreground = Ui.InkBrush, TextWrapping = TextWrapping.Wrap };
 
-    public RunWindow(Chart chart, bool auto, bool demonstration, bool standalone = false) {
+    public const string Title = "flowchartmakerots  ·  Şemayı çalıştır";
+    public RunView(Chart chart, bool auto, bool demonstration, bool standalone = false) {
         model = chart; automatic = auto; demo = demonstration;
-        Title = "flowchartmakerots  ·  Şemayı çalıştır"; Width = 1010; Height = 670; MinWidth = 730; MinHeight = 520;
-        WindowStartupLocation = WindowStartupLocation.CenterOwner; Background = Brushes.White;
+        Background = Brushes.White;
         play = Ui.Btn("Duraklat", Toggle, Color.FromRgb(177, 238, 207), Ui.Dark);
         step = Ui.Btn("Sonraki adım", () => { automatic = false; if (IsDelay) { waiting = true; RefreshPanel(); } else Advance(null); }, Ui.Slate, Colors.White);
         var bar = new StackPanel { Orientation = Orientation.Horizontal, Background = new SolidColorBrush(Ui.Dark), Height = 54 };
@@ -42,7 +46,7 @@ class RunWindow : Window {
         bar.Children.Add(play); bar.Children.Add(step);
         bar.Children.Add(Ui.Btn("Baştan başlat", () => { demo = false; Start(true); }, Ui.Slate, Colors.White));
         bar.Children.Add(Ui.Btn(standalone ? "Çıkış" : "Düzenleyiciye dön", Close, Ui.Slate, Colors.White));
-        bar.Children.Add(new TextBlock { Text = "Adım (ms)", Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0) });
+        if (!Dlg.Phone) bar.Children.Add(new TextBlock { Text = "Adım (ms)", Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0) });
         speed.VerticalAlignment = VerticalAlignment.Center; bar.Children.Add(speed);
         speed.ValueChanged += (_, _) => { if (!failed && engine != null && !IsDelay) clock.Interval = TimeSpan.FromMilliseconds((double)(speed.Value ?? 780)); };
 
@@ -57,13 +61,17 @@ class RunWindow : Window {
         trace = new TextBox { IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, FontSize = 13, Background = new SolidColorBrush(Color.FromRgb(246, 248, 246)), MinHeight = 140 };
         var side = new DockPanel { Width = 290, Margin = new Thickness(13, 12) };
         var top = new StackPanel { Children = { heading, status, inputs, Ui.Caption("EKRAN ÇIKTISI", 13, true, Ui.InkBrush), output, Ui.Caption("DEĞİŞKENLER", 13, true, Ui.InkBrush), variables, Ui.Caption("ÇALIŞMA GÜNLÜĞÜ", 13, true, Ui.InkBrush) } };
-        DockPanel.SetDock(top, Dock.Top); side.Children.Add(top); side.Children.Add(trace);
-        var root = new DockPanel();
-        DockPanel.SetDock(bar, Dock.Top); DockPanel.SetDock(side, Dock.Right);
-        root.Children.Add(bar); root.Children.Add(side); root.Children.Add(canvas);
-        Content = root;
-        Opened += (_, _) => Start(automatic);
-        Closed += (_, _) => { closed = true; clock.Stop(); };
+        Control panel = side;
+        if (Dlg.Phone) {
+            // a phone's keyboard leaves little height: the panel scrolls, so the input field stays reachable
+            trace.MinHeight = 0; trace.Height = 150;
+            panel = new ScrollViewer { Content = new StackPanel { Width = 290, Margin = side.Margin, Children = { top, trace } } };
+            input.GotFocus += (_, _) => Dispatcher.UIThread.Post(() => inputs.BringIntoView(), DispatcherPriority.Background);
+        } else { DockPanel.SetDock(top, Dock.Top); side.Children.Add(top); side.Children.Add(trace); }
+        DockPanel.SetDock(bar, Dock.Top); DockPanel.SetDock(panel, Dock.Right);
+        Children.Add(bar); Children.Add(panel); Children.Add(canvas);
+        Loaded += (_, _) => { if (started) return; started = true; Start(automatic); };
+        Unloaded += (_, _) => { closed = true; clock.Stop(); };
         clock.Tick += (_, _) => {
             clock.Stop();
             if (IsDelay && elapsed.Elapsed.TotalSeconds < (double)engine.Current.DelaySeconds) { DelayStatus(); clock.Start(); return; }
@@ -154,10 +162,21 @@ class RunWindow : Window {
                 answer = field.Text; w.Close();
             };
             cancel.Click += (_, _) => w.Close();
-            w.Opened += (_, _) => field.Focus();
+            w.Opened += (_, _) => { if (!Dlg.Phone) field.Focus(); };
             await w.ShowDialog(this);
         } catch (Exception ex) { Fail(ex); return; }
         if (answer == null) { Close(); return; }
         input.Text = answer; Submit();
+    }
+}
+
+// The runner in a window of its own (Linux).
+class RunWindow : Window {
+    public readonly RunView View;
+    public Box Fault => View.Fault;
+    public RunWindow(Chart chart, bool auto, bool demonstration, bool standalone = false) {
+        View = new RunView(chart, auto, demonstration, standalone) { Closer = Close };
+        Title = RunView.Title; Width = 1010; Height = 670; MinWidth = 730; MinHeight = 520;
+        WindowStartupLocation = WindowStartupLocation.CenterOwner; Background = Brushes.White; Content = View;
     }
 }

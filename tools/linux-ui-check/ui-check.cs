@@ -131,6 +131,7 @@ static class T {
         var shown = main.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
         Check(shown.Contains("Shapes") && shown.Contains("Connect") && shown.Contains("Save") && !shown.Contains("Şekiller"), "editor in English");
         Check(main.Title.Contains("Untitled chart"), "title in English: " + main.Title);
+        Check(board.Doc.Boxes.Any(x => x.Label == "Is the number even?") && board.Doc.Boxes.Any(x => x.Label == "Start") && board.Doc.Edges.Any(x => x.Label == "Yes") && board.Doc.Boxes.Any(x => x.Rule == "Odd"), "chart texts in English");
         Shot(main, "9-english.png");
         var data = board.Doc.Boxes.First(b => b.Kind == Shape.Data);
         board.Sel.Clear(); board.Sel.Add(data); _ = main.Edit(); Pump();
@@ -146,7 +147,37 @@ static class T {
         Lang.Set(false); Pump();
         shown = main.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
         Check(shown.Contains("Şekiller") && shown.Contains("Okla bağla") && !shown.Contains("Shapes"), "back to Turkish");
+        Check(board.Doc.Boxes.Any(x => x.Label == "Sayı çift mi?") && board.Doc.Edges.Any(x => x.Label == "Hayır") && board.Doc.Boxes.Any(x => x.Rule == "Tek") && !board.Doc.Boxes.Any(x => x.Label == "Start"), "chart texts back in Turkish");
         Check(Lang.Translate("Tanımsız değişken: x") == "Undefined variable: x" && Lang.Translate("3 sorun bulundu") == "3 problems found", "translated messages");
+
+        // phone (Android): the same editor on one screen; dialogs and the runner are layers over it
+        var shell = new Grid(); Dlg.Layer = shell; var ed = new Editor(); shell.Children.Add(ed);
+        var phone = new Window { Width = 800, Height = 400, Content = shell }; phone.Show(); Pump();
+        Shot(phone, "12-phone.png");
+        Click(phone, "Adım adım");
+        Check(shell.Children.Count == 2 && life.Windows.Last() == phone, "phone: runner is a layer, no new window");
+        for (int i = 0; i < 3; i++) Click(phone, "Sonraki adım");
+        var pf = Find<TextBox>(phone, t => t.Name == "runInput"); Check(pf != null, "phone: runner asks input");
+        pf.Text = "7"; Click(phone, "Onayla");
+        for (int i = 0; i < 6; i++) { var st = Find<Button>(phone, x => (x.Content as string) == "Sonraki adım"); if (st != null && st.IsEnabled) { st.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Pump(); } }
+        Check(phone.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "Tek"), "phone: output Tek");
+        Shot(phone, "13-phone-run.png");
+        Click(phone, "Düzenleyiciye dön");
+        Check(shell.Children.Count == 1, "phone: runner closed");
+        var pin = ed.Board.Doc.Boxes.First(b => b.Kind == Shape.Data); ed.Board.Sel.Clear(); ed.Board.Sel.Add(pin);
+        _ = ed.Edit(); Pump();
+        Check(shell.Children.Count == 2 && life.Windows.Last() == phone, "phone: edit dialog is a layer");
+        Shot(phone, "14-phone-edit.png");
+        var pv = Find<TextBox>(phone, t => t.Name == "inputValue"); var pn = Find<AutoCompleteBox>(phone, _ => true);
+        pn.Text = "b"; pv.Text = "asd"; Pump(); Click(phone, "Uygula");
+        Check(shell.Children.Count == 1 && pin.Rule == "b" && pin.Settings == "asd", "phone: dialog applied and closed (" + pin.Rule + "," + pin.Settings + ")");
+        _ = ed.Edit(); Pump(); Check(Dlg.CloseTop() && shell.Children.Count == 1 && pin.Settings == "asd", "phone: back button closes the dialog");
+        ed.Board.Sel.Clear(); ed.Board.Add(Shape.Start); Pump(); _ = ed.Edit(); Pump();
+        var addName = Find<TextBox>(phone, t => t.PlaceholderText == "Ör. a"); var addValue = Find<TextBox>(phone, t => t.PlaceholderText == "Ör. 5 ya da asd");
+        Check(addName != null && addValue != null, "phone: Start + Ekle fields");
+        if (addName != null) { addName.Text = "x"; addValue.Text = "9"; Click(phone, "+ Ekle"); Click(phone, "Uygula"); }
+        Check(ed.Board.Selected?.Settings?.Contains("x=9") == true, "phone: Start variable added (" + ed.Board.Selected?.Settings + ")");
+        Dlg.Layer = null; phone.Close(); Pump();
 
         Console.WriteLine(fails == 0 ? "ALL PASS" : fails + " FAILED");
         return fails;

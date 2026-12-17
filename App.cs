@@ -11,7 +11,7 @@ using System.Reflection;
 [assembly:AssemblyTitle("flowchartmakerots")]
 [assembly:AssemblyProduct("flowchartmakerots")]
 [assembly:AssemblyDescription("Türkçe akış şeması düzenleyicisi")]
-[assembly:AssemblyVersion("3.4.1.0")]
+[assembly:AssemblyVersion("3.4.2.0")]
 [assembly:System.Runtime.Versioning.SupportedOSPlatform("windows6.1")]
 
 namespace Akis {
@@ -242,7 +242,7 @@ partial class Editor:Form {
         DragDrop+=(s,e)=>{var dropped=(string[])e.Data.GetData(DataFormats.FileDrop);if(dropped!=null && dropped.Length>0)OpenFile(dropped[0]);};
         title.Tag=LangForms.Raw; // the file name, not a text to translate
         LangForms.Attach(this);LangForms.Attach(menu);LangForms.Attach(alignMenu);LangForms.Attach(viewMenu);LangForms.Attach(languages);
-        Action relabel=()=>{if(file==null && !dirty && untitled=="Tek mi, çift mi?")board.Reset(Chart.Example()); // the untouched example, in the new language
+        Action relabel=()=>{board.Doc.Relabel(Lang.English); // the example texts and the Evet / Hayır arrows, in the new language
         LangForms.Refresh();RefreshState();board.Invalidate();};Lang.Changed+=relabel;FormClosed+=(s,e)=>Lang.Changed-=relabel;
         RefreshState();
     }

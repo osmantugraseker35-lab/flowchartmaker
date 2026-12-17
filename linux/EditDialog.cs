@@ -25,7 +25,7 @@ static class EditDialog {
     }
     static bool Checked(CheckBox c) => c.IsChecked == true;
 
-    public static async Task Edit(Window owner, BoardView board) {
+    public static async Task Edit(object owner, BoardView board) {
         Box b = board.Selected; Edge edge = board.Wire;
         if (b == null && edge == null) return;
         if (b == null) { await EditEdge(owner, board, edge); return; }
@@ -222,7 +222,7 @@ static class EditDialog {
         bool accepted = false;
         var w = Ui.Dialog(Style.Names[(int)b.Kind], body, new StackPanel { Children = { cancel, ok } });
         ok.Click += (_, _) => { accepted = true; w.Close(); }; cancel.Click += (_, _) => w.Close();
-        w.Opened += (_, _) => { label.Focus(); label.SelectAll(); };
+        w.Opened += (_, _) => { if (Dlg.Phone) return; label.Focus(); label.SelectAll(); }; // a phone's keyboard would cover the dialog
         await w.ShowDialog(owner);
         if (!accepted) return;
 
@@ -243,7 +243,7 @@ static class EditDialog {
         });
     }
 
-    static async Task EditEdge(Window owner, BoardView board, Edge edge) {
+    static async Task EditEdge(object owner, BoardView board, Edge edge) {
         var label = Ui.Field(edge.Label);
         var ok = Ui.Btn("Uygula", null, Ui.Mint, Ui.Dark); var cancel = Ui.Btn("Vazgeç", null);
         ok.IsDefault = true; cancel.IsCancel = true;
@@ -251,13 +251,13 @@ static class EditDialog {
         bool accepted = false;
         var w = Ui.Dialog("Ok etiketi", body, new StackPanel { Children = { cancel, ok } }, 420);
         ok.Click += (_, _) => { accepted = true; w.Close(); }; cancel.Click += (_, _) => w.Close();
-        w.Opened += (_, _) => { label.Focus(); label.SelectAll(); };
+        w.Opened += (_, _) => { if (Dlg.Phone) return; label.Focus(); label.SelectAll(); }; // a phone's keyboard would cover the dialog
         await w.ShowDialog(owner);
         if (accepted) { string text = label.Text ?? ""; board.Modify(() => edge.Label = text); }
     }
 
     // Start, Function and Window shapes: the same fields as the Windows dialog.
-    static async Task EditSpecial(Window owner, BoardView board, Box box) {
+    static async Task EditSpecial(object owner, BoardView board, Box box) {
         bool function = box.Kind == Shape.Function, window = box.Kind == Shape.Window;
         var body = new StackPanel();
         var label = Ui.Field(box.Label, true, 52);
@@ -289,7 +289,7 @@ static class EditDialog {
             var add = Ui.Btn(picture.Length > 0 ? "Görseli değiştir" : "Görsel seç…", null);
             var remove = Ui.Btn("Görseli kaldır", () => picture = "");
             add.Click += async (_, _) => {
-                var files = await owner.StorageProvider.OpenFilePickerAsync(new Avalonia.Platform.Storage.FilePickerOpenOptions {
+                var files = await Ui.Storage(owner).OpenFilePickerAsync(new Avalonia.Platform.Storage.FilePickerOpenOptions {
                     Title = "Görsel seç", FileTypeFilter = new[] { new Avalonia.Platform.Storage.FilePickerFileType("PNG ve JPEG") { Patterns = new[] { "*.png", "*.jpg", "*.jpeg" } } } });
                 if (files.Count == 0) return;
                 try {
@@ -302,7 +302,7 @@ static class EditDialog {
             };
             body.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 10, 0, 0), Children = { add, remove } });
         }
-        Func<Window, Task<bool>> addPending = _ => Task.FromResult(true);
+        Func<object, Task<bool>> addPending = _ => Task.FromResult(true);
         if (box.Kind == Shape.Start) addPending = VariableEntry(body, pick, settings);
         var own = Ui.Field(box.Custom, true, 96);
         var ownLabel = Ui.Caption(function ? "Formül: girdileri a, b, c… diye kullan (ör. a ^ 2 + b * 3)" : "Önce çalışacak işlemler (ör. sayac += 1; toplam = 0)");
@@ -335,7 +335,7 @@ static class EditDialog {
     }
 
     // Start's "+ Ekle": a name and a value; 5 or 3,5 is a number, anything else (asd) is text.
-    static Func<Window, Task<bool>> VariableEntry(StackPanel body, ComboBox pick, TextBox settings) {
+    static Func<object, Task<bool>> VariableEntry(StackPanel body, ComboBox pick, TextBox settings) {
         var name = new TextBox { PlaceholderText = "Ör. a", FontSize = 14, Width = 140 };
         var value = new TextBox { PlaceholderText = "Ör. 5 ya da asd", FontSize = 14, Width = 210, Margin = new Thickness(8, 0) };
         var add = Ui.Btn("+ Ekle", null);
@@ -346,15 +346,15 @@ static class EditDialog {
         body.Children.Add(grid);
         void ShowEntry() { settings.IsEnabled = name.IsEnabled = value.IsEnabled = add.IsEnabled = pick.SelectedIndex == 0; }
         pick.SelectionChanged += (_, _) => ShowEntry(); ShowEntry();
-        Window shownIn = null;
-        async Task<bool> Append(Window w) {
+        object shownIn = null;
+        async Task<bool> Append(object w) {
             try {
                 string v = (value.Text ?? "").Trim(); if (Engine.IsQuoted(v)) v = v.Substring(1, v.Length - 2);
                 settings.Text = LessonExamples.AddVariable(settings.Text ?? "", name.Text ?? "", v, v.Length > 0 && !Engine.ReadNumber(v, out _));
                 name.Text = ""; value.Text = ""; name.Focus(); return true;
             } catch (FormatException ex) { if (w != null) await Ui.Message(w, ex.Message, "Değişken eklenemedi"); return false; }
         }
-        add.Click += async (_, _) => await Append(shownIn ?? TopLevel.GetTopLevel(add) as Window);
+        add.Click += async (_, _) => await Append(shownIn ?? add);
         return async w => { shownIn = w; return pick.SelectedIndex != 0 || (string.IsNullOrEmpty(name.Text) && string.IsNullOrEmpty(value.Text)) || await Append(w); };
     }
 }
