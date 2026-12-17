@@ -61,6 +61,7 @@ public class Chart {
         if(s==Shape.Decision)b.Label=b.Rule="sayi > 10";
         if(s==Shape.Loop)b.Label=b.Rule="sayac <= 5";
         if(s==Shape.Display)b.Label=b.Rule="{sayi}";
+        if(s==Shape.ManualInput||s==Shape.Data)b.ActionId="auto"; // the value typed decides: number or text
         return b; }
     public Edge Link(Box a, Box b, string label) { return Link(a.Id, b.Id, label); }
     public Edge Link(string from, string to, string label) {

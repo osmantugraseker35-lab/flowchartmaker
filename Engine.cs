@@ -624,6 +624,8 @@ partial class Engine {
         return list.OrderBy(i=>i.Warning).ToList(); // errors first
     }
     public static bool ReadsText(Box b){return b.ActionId=="text";}
+    // "Otomatik": the value typed decides: a number is stored as a number, anything else as text.
+    public static bool ReadsAuto(Box b){return b.ActionId=="auto";}
     // The first value of every element of a Start array: a number, true/false or quoted text; anything else is an error, not a silent 0.
     internal static void StartFill(string array,string v,bool text,out double number,out string words){
         number=0;words="";if(v.Length==0)return;
@@ -866,6 +868,9 @@ partial class Engine {
             if(node.Kind==Shape.Function){log+=" → "+LessonExamples.Function(node,Variables,TextValues);}
             else if(Input && ReadsText(node)){string name=Target(rule.Length==0?"metin":rule,Variables,TextValues);TextValues[name]=input??"";Variables.Remove(name);log+=" → "+name+" = "+TextValues[name];}
             else if(ReadsBoolean){bool flag;if(!ReadBoolean(input,out flag))throw new FormatException("true ya da false gir.");string name=Target(rule,Variables,TextValues);Variables[name]=flag?1:0;TextValues.Remove(name);log+=" → "+name+" = "+(flag?"true":"false");}
+            else if(Input && ReadsAuto(node)){string name=Target(rule.Length==0?"sayi":rule,Variables,TextValues);double number;
+                if(ReadNumber(input,out number)){number=Fit(name,Arithmetic.R(number),Types);Variables[name]=number;TextValues.Remove(name);log+=" → "+name+" = "+Number(number);}
+                else{TextValues[name]=input??"";Variables.Remove(name);log+=" → "+name+" = \""+TextValues[name]+"\"";}}
             else if(Input){double number;if(!ReadNumber(input,out number))throw new FormatException("Geçerli bir sayı gir.");
                 if(node.ActionId=="integer" && !ExactIntegerInput(input,number))throw new FormatException(IntegerInputHint);
                 number=Arithmetic.R(number);

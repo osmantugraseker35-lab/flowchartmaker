@@ -31,8 +31,8 @@ partial class Editor {
         var typeTitle=Caption("Giriş türü",13,true,Style.Muted);
         Put(d,typeTitle,15,186,404,21);
         var type=new ComboBox{Name="inputType",DropDownStyle=ComboBoxStyle.DropDownList};
-        type.Items.AddRange(new[]{"Sayı","Metin","Tam sayı"});
-        type.SelectedIndex=box.ActionId=="text"?1:box.ActionId=="integer"?2:0;
+        type.Items.AddRange(new[]{"Sayı","Metin","Tam sayı","Otomatik (sayı ya da metin)"});
+        type.SelectedIndex=box.ActionId=="text"?1:box.ActionId=="integer"?2:box.ActionId=="auto"?3:0;
         Put(d,type,15,211,404,27);
         string outputDraft=output.Checked?formula.Text:null;
         bool autoLabel=Same(label.Text)==Same(Style.Bilingual(box.Kind)) || label.Text==box.Rule;
@@ -43,7 +43,7 @@ partial class Editor {
             cap.Text=writing?"Yazılacak metin veya ifade":"Değişken adı";
             variable.Visible=type.Visible=typeTitle.Visible=!writing;
             formula.Visible=writing;
-            string id=type.SelectedIndex==1?"text":type.SelectedIndex==2?"integer":"";
+            string id=type.SelectedIndex==1?"text":type.SelectedIndex==2?"integer":type.SelectedIndex==3?"auto":"";
             string name=variable.Text.Trim();
             if(name=="")name=id=="text"?"metin":"sayi";
             changed(writing ? (box.DataOutput?box.ActionId:"") : id);
