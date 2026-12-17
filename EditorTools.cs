@@ -14,7 +14,7 @@ partial class Editor {
         @"^\s*(?<dest>"+Identifier+@")\s*=\s*(?<a>"+Operand+@")\s*(?:(?<op>[+*/-])\s*(?<b>"+Operand+@"))?\s*$");
     static readonly Regex NamePattern = new("^"+Identifier+"$");
     internal static void BuildInput(Form d,Box box,Chart chart,TextBox label,TextBox formula,
-                                    CheckBox output,Button ok,Action<string> changed) {
+                                    CheckBox output,Button ok,Action<string> changed,Action<string> valueChanged=null) {
         Put(d,Caption("Kutuda ne yazsın?",13,true,Style.Muted),15,8,404,20);
         label.SetBounds(15,30,404,44);
         if(box.Kind==Shape.Data)Put(d,output,229,80,190,24);
@@ -28,11 +28,10 @@ partial class Editor {
         Put(d,formula,15,106,404,26);
         var hint=Caption("",13,false,Style.Muted);
         Put(d,hint,15,137,404,42);
-        var typeTitle=Caption("Giriş türü",13,true,Style.Muted);
+        // The value: a number or text written here is stored when the run reaches the shape; left empty, the run asks for it.
+        var typeTitle=Caption("Değer (sayı ya da metin, boş bırakırsan çalışırken sorulur)",13,true,Style.Muted);
         Put(d,typeTitle,15,186,404,21);
-        var type=new ComboBox{Name="inputType",DropDownStyle=ComboBoxStyle.DropDownList};
-        type.Items.AddRange(new[]{"Sayı","Metin","Tam sayı","Otomatik (sayı ya da metin)"});
-        type.SelectedIndex=box.ActionId=="text"?1:box.ActionId=="integer"?2:box.ActionId=="auto"?3:0;
+        var type=new TextBox{Name="inputValue",Font=Style.Font(14),Text=box.DataOutput?"":box.Settings??""};
         Put(d,type,15,211,404,27);
         string outputDraft=output.Checked?formula.Text:null;
         bool autoLabel=Same(label.Text)==Same(Style.Bilingual(box.Kind)) || label.Text==box.Rule;
@@ -43,14 +42,16 @@ partial class Editor {
             cap.Text=writing?"Yazılacak metin veya ifade":"Değişken adı";
             variable.Visible=type.Visible=typeTitle.Visible=!writing;
             formula.Visible=writing;
-            string id=type.SelectedIndex==1?"text":type.SelectedIndex==2?"integer":type.SelectedIndex==3?"auto":"";
+            string id="auto"; // number or text: what is typed decides
             string name=variable.Text.Trim();
-            if(name=="")name=id=="text"?"metin":"sayi";
+            if(name=="")name="sayi";
             changed(writing ? (box.DataOutput?box.ActionId:"") : id);
+            valueChanged?.Invoke(writing?"":type.Text.Trim());
             if(!writing)formula.Text=variable.Text.Trim();
             ok.Enabled=writing || Engine.ValidInputTarget(name);
             hint.ForeColor=ok.Enabled?Style.Muted:Color.Firebrick;
-            hint.Text=writing?Engine.Help(Shape.Display):!ok.Enabled?"Geçerli bir değişken adı yaz. Örnek: boy":
+            hint.Text=writing?Engine.Help(Shape.Display):!ok.Enabled?(name.Length>0 && char.IsDigit(name[0])?"Ad harfle başlamalı. Örnek: a"+name:"Geçerli bir değişken adı yaz. Örnek: boy"):
+                type.Text.Trim().Length>0?"“"+name+"” değişkenine “"+type.Text.Trim()+"” yazılacak.":
                 "Girdi “"+name+"” değişkenine kaydedilecek. Listeden seç veya yeni bir ad yaz.";
             if(autoLabel && ok.Enabled) {
                 updating=true;
@@ -59,12 +60,12 @@ partial class Editor {
             }
         }
         output.CheckedChanged+=(_,_)=>{
-            if(output.Checked)formula.Text=outputDraft??"{"+(variable.Text.Trim()==""?(type.SelectedIndex==1?"metin":"sayi"):variable.Text.Trim())+"}";
+            if(output.Checked)formula.Text=outputDraft??"{"+(variable.Text.Trim()==""?"sayi":variable.Text.Trim())+"}";
             else outputDraft=formula.Text;
             Sync();
         };
         variable.TextChanged+=(_,_)=>Sync();
-        type.SelectedIndexChanged+=(_,_)=>Sync();
+        type.TextChanged+=(_,_)=>Sync();
         Sync();
     }
     internal static void BuildAssignment(Form d, Box box, Chart chart, TextBox label, TextBox formula,

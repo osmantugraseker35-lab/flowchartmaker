@@ -55,8 +55,7 @@ static class ValidationCheck {
         field.Text="a b";
         Check(!ok.Enabled,"Hatalı giriş adı");
         field.Text="ben";
-        ((ComboBox)d.Controls["inputType"]).SelectedIndex=2;
-        Check(ok.Enabled && name.Text=="ben" && label.Text=="ben" && input.ActionId=="integer","Giriş adı ve türü");
+        Check(ok.Enabled && name.Text=="ben" && label.Text=="ben" && input.ActionId=="auto","Giriş adı ve türü");
         input.Rule=name.Text;
         using var edit=new Form();
         string result="";
@@ -212,6 +211,20 @@ static class ValidationCheck {
         var array = Sample(Shape.Function, "5", "ad[0]");
         array.Boxes[0].Settings = "ad[2]=\"\"";
         Check(Formats.FprgDocument(array).ToString().Contains("Len(ad[0])"), "Len(ad[0])");
+        // An input shape with a written value stores it without asking: a number or text
+        foreach (var (written, isNumber) in new[] { ("5", true), ("3,5", true), ("Ali", false), ("\"7\"", false) }) {
+            var pc = new Chart();
+            var ps = pc.Add(Shape.Start, 0, 0, "S");
+            var pin = pc.Add(Shape.ManualInput, 0, 100);
+            pin.Rule = "deger"; pin.Settings = written;
+            var pout = pc.Add(Shape.Display, 0, 200, "o"); pout.Rule = "{deger}";
+            pc.Link(ps, pin, ""); pc.Link(pin, pout, ""); pc.Link(pout, pc.Add(Shape.End, 0, 300, "E"), "");
+            var pe = new Engine(pc);
+            while (!pe.Finished) { Check(!pe.Input, "Yazılan değer sorulmamalı: " + written); pe.Step(null); }
+            Check(pe.Variables.ContainsKey("deger") == isNumber && pe.LatestOutput == (isNumber ? written : written.Trim('"')), "Yazılan değer: " + written);
+            string flow = Formats.FprgDocument(pc).ToString();
+            Check(flow.Contains("variable=\"deger\"") && !flow.Contains("<input"), "Flowgorithm: yazılan değer atama olur: " + written);
+        }
         Console.WriteLine("PASS " + passed);
         EditorCheck.Run();
         RoundTripCheck.Run();

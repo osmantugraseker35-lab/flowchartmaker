@@ -505,7 +505,16 @@ partial class Engine {
     // The input goes into a Boolean variable (Flowgorithm): only true or false is accepted.
     public bool ReadsBoolean {get{if(!Input||ReadsText(Current))return false;string r=(Current.Rule??"").Trim();return r.Length>0 && IsBooleanVarIn(Types,r);}}
     public static bool ReadBoolean(string s,out bool value){s=(s??"").Trim();value=String.Equals(s,"true",StringComparison.OrdinalIgnoreCase)||Arithmetic.IsWord(s,"doğru");return value||String.Equals(s,"false",StringComparison.OrdinalIgnoreCase)||Arithmetic.IsWord(s,"yanlış");}
-    public bool Input {get{return Current.Kind==Shape.Window || Current.Kind==Shape.ManualInput || (Current.Kind==Shape.Data && !Current.DataOutput);}}
+    public bool Input {get{return Current.Kind==Shape.Window || ((Current.Kind==Shape.ManualInput || (Current.Kind==Shape.Data && !Current.DataOutput)) && !HasPreset(Current));}}
+    // An input shape with a value written in the editor (Box.Settings): the run stores it instead of asking.
+    public static bool HasPreset(Box b){return (b.Kind==Shape.ManualInput || (b.Kind==Shape.Data && !b.DataOutput)) && !String.IsNullOrWhiteSpace(b.Settings);}
+    // The written value: 5 or 3,5 is a number; "Ali" (quotes optional) is text.
+    public static bool PresetValue(Box b,out double number,out string text){
+        string v=(b.Settings??"").Trim();number=0;text=null;
+        if(IsQuoted(v)){text=v.Substring(1,v.Length-2);return false;}
+        if(ReadNumber(v,out number)){number=Arithmetic.R(number);return true;}
+        text=v;return false;
+    }
     public static bool IsBranch(Shape k){return k==Shape.Decision || k==Shape.Loop;}
     public static bool HasRule(Shape k){return k==Shape.Subprocess||k==Shape.ManualWork||IsBranch(k)||k==Shape.Process||k==Shape.Preparation||k==Shape.Data||k==Shape.ManualInput||k==Shape.Display;}
     public static string RuleTitle(Shape k){
@@ -866,6 +875,9 @@ partial class Engine {
                 }
             }
             if(node.Kind==Shape.Function){log+=" → "+LessonExamples.Function(node,Variables,TextValues);}
+            else if(HasPreset(node)){string name=Target(rule.Length==0?"sayi":rule,Variables,TextValues);
+                if(PresetValue(node,out double number,out string words)){number=Fit(name,number,Types);Variables[name]=number;TextValues.Remove(name);log+=" → "+name+" = "+Number(number);}
+                else{TextValues[name]=words;Variables.Remove(name);log+=" → "+name+" = \""+words+"\"";}}
             else if(Input && ReadsText(node)){string name=Target(rule.Length==0?"metin":rule,Variables,TextValues);TextValues[name]=input??"";Variables.Remove(name);log+=" → "+name+" = "+TextValues[name];}
             else if(ReadsBoolean){bool flag;if(!ReadBoolean(input,out flag))throw new FormatException("true ya da false gir.");string name=Target(rule,Variables,TextValues);Variables[name]=flag?1:0;TextValues.Remove(name);log+=" → "+name+" = "+(flag?"true":"false");}
             else if(Input && ReadsAuto(node)){string name=Target(rule.Length==0?"sayi":rule,Variables,TextValues);double number;

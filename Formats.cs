@@ -1270,6 +1270,11 @@ static class Formats {
                 case Shape.Data: case Shape.ManualInput:
                     if (b.DataOutput) { string e = FlowOutput(rule.Length == 0 ? (string.IsNullOrEmpty(b.Rule) ? b.Label : b.Rule) : rule, IsTextPiece, Truth(list)); list.Add(new XElement("output", new XAttribute("expression", e), new XAttribute("newline", "True"))); return; }
                     string name = rule.Length == 0 ? (b.ActionId == "text" ? "metin" : "sayi") : rule; if (name.IndexOf('[') < 0) Engine.CheckName(name); // the runner's own default names
+                    if (Engine.HasPreset(b)) { // a value written in the editor: an assignment, as the runner does it
+                        if (Engine.PresetValue(b, out double number, out string words)) { Declare(name, "Real"); list.Add(Assignment(FlowTarget(name), number.ToString("R", CultureInfo.InvariantCulture))); }
+                        else { Declare(name, "String"); list.Add(Assignment(FlowTarget(name), FlowString(words))); }
+                        return;
+                    }
                     Declare(name, b.ActionId == "text" ? "String" : b.ActionId == "integer" ? "Integer" : "Real");
                     list.Add(new XElement("input", new XAttribute("variable", FlowTarget(name)))); return;
                 case Shape.Window: { // a value window is an input; a button-only window sets its variable to 1

@@ -371,6 +371,7 @@ partial class Editor:Form {
             string generated="",action=b==null?"":b.ActionId??"";
             bool customAction=b!=null && !presets && !delay && !varName;
             bool customActionVisible=false;
+            string inputValue=b!=null?b.Settings??"":""; // an input shape's written value
             if(presets && !Engine.IsBranch(b.Kind) && b.Kind!=Shape.Display){
                 BuildAssignment(d,b,board.Doc,input,formula,ok,cancel,ruleText=>generated=ruleText);
             }else if(presets){
@@ -454,7 +455,7 @@ partial class Editor:Form {
                     Put(d,seconds,15,114,185,30);
                     Put(d,Caption("Örneğin 0,5 saniye yarım saniye bekletir.",13,false,Style.Muted),15,148,398,36);
                 }else if(varName){
-                    BuildInput(d,b,board.Doc,input,formula,outputMode,ok,id=>action=id);
+                    BuildInput(d,b,board.Doc,input,formula,outputMode,ok,id=>action=id,v=>inputValue=v);
                 }
             }
             if(!presets && b!=null && !varName){
@@ -505,12 +506,12 @@ partial class Editor:Form {
                 if(presets && Same(input.Text)==Same(old) && (old==Style.Bilingual(b.Kind) || old==b.Rule))value=newRule;
                 if(Same(value)==Same(old))value=old; // the box shows \r\n line breaks; an untouched text is not a change
                 if(b!=null && Same(newRule)==Same((b.Rule??"").Trim()))newRule=b.Rule??"";
-                bool changed=(b!=null && action!=(b.ActionId??"")) || value!=old || (delay && seconds.Value!=b.DelaySeconds) || (varName && outputMode.Checked!=b.DataOutput) || (b!=null && !delay && newRule!=(b.Rule??""));
+                bool changed=(b!=null && action!=(b.ActionId??"")) || value!=old || (delay && seconds.Value!=b.DelaySeconds) || (varName && outputMode.Checked!=b.DataOutput) || (varName && inputValue!=(b.Settings??"")) || (b!=null && !delay && newRule!=(b.Rule??""));
                 string custom=ownable && ownCheck.Checked?own.Text.Trim():"";
                 if(b!=null && Same(custom)==Same((b.Custom??"").Trim()))custom=b.Custom??"";
                 if(ownable && custom!=(b.Custom??""))changed=true;
                 if(changed)board.Modify(delegate{
-                    if(b!=null){b.ActionId=action;b.Label=value;if(delay)b.DelaySeconds=seconds.Value;else if(rule||customAction)b.Rule=newRule;if(varName)b.DataOutput=outputMode.Checked;if(ownable)b.Custom=custom;}
+                    if(b!=null){b.ActionId=action;b.Label=value;if(delay)b.DelaySeconds=seconds.Value;else if(rule||customAction)b.Rule=newRule;if(varName){b.DataOutput=outputMode.Checked;b.Settings=inputValue;}if(ownable)b.Custom=custom;}
                     else edge.Label=value;
                 });
             }
