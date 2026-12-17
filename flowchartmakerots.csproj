@@ -15,7 +15,7 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="App.cs;EditorTools.cs;Updates.cs;Board.cs;Engine.cs;VariableChecks.cs;Formats.cs;Layout.cs;LessonExamples.cs;Model.cs;Runner.cs;Svg.cs" />
+    <Compile Include="App.cs;EditorTools.cs;Updates.cs;Board.cs;Engine.cs;VariableChecks.cs;Formats.cs;Layout.cs;LessonExamples.cs;LessonDialogs.cs;Model.cs;StyleDraw.cs;Runner.cs;Svg.cs" />
     <EmbeddedResource Include="app.ico" LogicalName="flowchartmakerots.Icon" />
   </ItemGroup>
 </Project>

@@ -1,0 +1,26 @@
+name: Linux x64
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['*.cs', 'linux/**', 'tools/linux-ui-check/**', '.github/workflows/linux.yml']
+permissions:
+  contents: read
+env:
+  AVALONIA_TELEMETRY_OPTOUT: '1'
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet run --project tools/linux-ui-check/linux-ui-check.csproj -c Release
+      - run: dotnet publish linux/flowchartmakerots-linux.csproj -c Release -r linux-x64 -o dist
+      - run: tar -C dist -czf flowchartmakerots-linux-x64.tar.gz flowchartmakerots
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flowchartmakerots-linux-x64
+          path: flowchartmakerots-linux-x64.tar.gz
+          if-no-files-found: error

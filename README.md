@@ -1,6 +1,6 @@
 # flowchartmakerots
 
-Windows için Türkçe akış şeması düzenleyicisi. Akış çiz, adım adım çalıştır ve sonucu test et.
+Windows ve Linux için Türkçe akış şeması düzenleyicisi. Akış çiz, adım adım çalıştır ve sonucu test et.
 
 ## Windows x64 sürümünü indir
 
@@ -9,6 +9,21 @@ Windows için Türkçe akış şeması düzenleyicisi. Akış çiz, adım adım 
 Windows x64 için tek dosyadır. .NET çalışma zamanını içerir. Çalışmanı kaydet, eski uygulamayı kapat ve indirdiğin dosyayı aç.
 
 SHA-256 `3c69a3f7897c5b1087dc2a42c0bb903be45717f2fdbd30ddd9b837d011c61495`
+
+## Linux x64 sürümünü indir
+
+[**flowchartmakerots-linux-x64.tar.gz 3.3.0 indir**](https://github.com/osmantugraseker35-lab/flowchartmaker/raw/main/flowchartmakerots-linux-x64.tar.gz) · [Linux derlemesi ve testler](https://github.com/osmantugraseker35-lab/flowchartmaker/actions/workflows/linux.yml)
+
+Tek dosyadır, .NET çalışma zamanını içerir. Arşivi aç ve çalıştır:
+
+```bash
+tar xzf flowchartmakerots-linux-x64.tar.gz
+./flowchartmakerots
+```
+
+Aynı şema motorunu ve dosya biçimlerini (.akis, .json, .drawio, .fprg) kullanır; Windows'ta kaydedilen şema Linux'ta açılır. Linux sürümünde EXE, SVG dışa aktarma ve yazdırma yoktur.
+
+SHA-256 `113344f77de808af91163b6c23385c85eab2e10aac6ffaec7ca6389d20954c94`
 
 ## 3.3.0 sürümü
 
@@ -102,6 +117,12 @@ dotnet publish flowchartmakerots.csproj -c Release
 ```
 
 Çıktı: `bin/Release/net10.0-windows/win-x64/publish/flowchartmakerots.exe`.
+
+Linux'ta .NET 10 SDK ile:
+
+```bash
+dotnet publish linux/flowchartmakerots-linux.csproj -c Release -r linux-x64 -o dist
+```
 
 ## Lisans
 
