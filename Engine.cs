@@ -555,9 +555,9 @@ partial class Engine {
         public readonly bool Warning;
         public Issue(Box box,string text,bool warning=false){Box=box;Text=text;Warning=warning;}
     }
-    public static string KindName(Shape k){return Style.Names[(int)k];}
+    public static string KindName(Shape k){return Lang.English?Style.English[(int)k]:Style.Names[(int)k];}
     public static string Name(Box b){
-        if(b==null)return "Şema";
+        if(b==null)return Lang.T("Şema");
         string label=(b.Label??"").Replace("\r"," ").Replace("\n"," ").Trim();
         if(label.Length>28)label=label.Substring(0,28)+"…";
         return label.Length==0?KindName(b.Kind):KindName(b.Kind)+" · "+label;

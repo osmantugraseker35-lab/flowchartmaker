@@ -33,6 +33,7 @@ static class T {
             .WithInterFont().AfterSetup(b => { b.Instance.Styles.Add(new FluentTheme()); b.Instance.RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Light; })
             .SetupWithLifetime(life);
 
+        LangAva.Init(); Lang.Set(false);
         var main = new MainWindow(); main.Show(); Pump();
         Shot(main, "1-main.png");
         var board = main.Board;
@@ -123,6 +124,29 @@ static class T {
         using (var m = new MemoryStream()) { board.ExportPng(m); Check(m.Length > 1000, "png export " + m.Length + " bytes"); File.WriteAllBytes(Path.Combine(Out, "8-export.png"), m.ToArray()); }
         string tmp = Path.Combine(Out, "t.akis"); board.Doc.Save(tmp); Check(Formats.Load(tmp).Boxes.Count == 6, "akis round trip");
         foreach (var ext in new[] { "json", "drawio", "fprg" }) { string f = Path.Combine(Out, "t." + ext); Formats.Save(board.Doc, f); Check(Formats.Load(f).Boxes.Count >= 5, ext + " round trip"); }
+
+        // English interface, then back to Turkish
+        board.Reset(Chart.Example()); Pump();
+        Lang.Set(true); Pump();
+        var shown = main.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
+        Check(shown.Contains("Shapes") && shown.Contains("Connect") && shown.Contains("Save") && !shown.Contains("Şekiller"), "editor in English");
+        Check(main.Title.Contains("Untitled chart"), "title in English: " + main.Title);
+        Shot(main, "9-english.png");
+        var data = board.Doc.Boxes.First(b => b.Kind == Shape.Data);
+        board.Sel.Clear(); board.Sel.Add(data); _ = main.Edit(); Pump();
+        dlg = Top(); var dtexts = dlg.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
+        Check(dlg.Title == "Input / Output" && dtexts.Contains("Variable name") && dtexts.Contains("Apply"), "edit dialog in English: " + dlg.Title);
+        Shot(dlg, "10-english-edit.png");
+        Click(dlg, "Vazgeç"); // the button keeps its Turkish content; only the text shown is English
+        runner = new RunWindow(Chart.Example(), false, false); runner.Show(); Pump();
+        var rtexts = runner.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
+        Check(rtexts.Contains("Next step") && rtexts.Contains("RUN LOG") && rtexts.Contains("Başlangıç\nStart"), "runner in English, shape label kept");
+        Shot(runner, "11-english-run.png");
+        runner.Close();
+        Lang.Set(false); Pump();
+        shown = main.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
+        Check(shown.Contains("Şekiller") && shown.Contains("Okla bağla") && !shown.Contains("Shapes"), "back to Turkish");
+        Check(Lang.Translate("Tanımsız değişken: x") == "Undefined variable: x" && Lang.Translate("3 sorun bulundu") == "3 problems found", "translated messages");
 
         Console.WriteLine(fails == 0 ? "ALL PASS" : fails + " FAILED");
         return fails;

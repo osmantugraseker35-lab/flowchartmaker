@@ -20,7 +20,7 @@ class Runner:Form {
     public Box Fault;
     readonly System.Diagnostics.Stopwatch elapsed=new System.Diagnostics.Stopwatch();
     bool IsDelay {get{return engine!=null && !engine.Finished && engine.Current.Kind==Shape.Delay;}}
-    void DelayStatus(){double remaining=Math.Max(0,(double)engine.Current.DelaySeconds-elapsed.Elapsed.TotalSeconds);status.Text=(elapsed.IsRunning?"Bekleniyor":"Bekleme")+" · "+Math.Ceiling(remaining*10)/10+" sn";}
+    void DelayStatus(){double remaining=Math.Max(0,(double)engine.Current.DelaySeconds-elapsed.Elapsed.TotalSeconds);status.Text=Lang.T((elapsed.IsRunning?"Bekleniyor":"Bekleme")+" · "+Math.Ceiling(remaining*10)/10+" sn");}
     static Label LabelFor(int size,bool bold){return new Label{Font=Style.Font(size,bold),ForeColor=Style.Ink,AutoEllipsis=true,TextAlign=ContentAlignment.MiddleLeft,Dock=DockStyle.Fill};}
     static Button Btn(string label,Action action,int width){return Btn(label,action,width,Color.FromArgb(52,78,78),Color.White);}
     static Button Btn(string label,Action action,int width,Color bg,Color fg){
@@ -55,7 +55,9 @@ class Runner:Form {
         trace=new TextBox{Dock=DockStyle.Fill,ReadOnly=true,Multiline=true,ScrollBars=ScrollBars.Vertical,BackColor=Color.FromArgb(246,248,246),BorderStyle=BorderStyle.None,Font=Style.Font(13)};side.Controls.Add(trace,0,8);
         bool details=false;var toggle=Btn("Ayrıntıları göster",delegate{},150);side.RowStyles[5].Height=40;var detailBox=new FlowLayoutPanel{Dock=DockStyle.Fill,FlowDirection=FlowDirection.TopDown,WrapContents=false};side.Controls.Remove(vl);side.Controls.Remove(variables);vl.Dock=variables.Dock=DockStyle.None;vl.Size=new Size(235,21);variables.Size=new Size(235,24);detailBox.Controls.Add(vl);detailBox.Controls.Add(variables);side.Controls.Add(detailBox,0,6);side.Controls.Add(toggle,0,5);Action layout=()=>{detailBox.Visible=tl.Visible=trace.Visible=details;toggle.Text=details?"Ayrıntıları gizle":"Ayrıntıları göster";};toggle.Click+=(sender,args)=>{details=!details;layout();};layout();
         revealDetails=()=>{details=true;layout();};
+        status.Tag=output.Tag=variables.Tag=LangForms.Raw; // shape labels and the chart's own output stay as written
         canvas.ReadOnly=true;canvas.Dock=DockStyle.Fill;Controls.Add(canvas);Controls.Add(side);Controls.Add(bar);
+        LangForms.Attach(this);
         Shown+=(s,e)=>Start(automatic);clock.Tick+=(s,e)=>{clock.Stop();if(IsDelay && elapsed.Elapsed.TotalSeconds<(double)engine.Current.DelaySeconds){DelayStatus();clock.Start();return;}if(demo && engine.Input)Advance(engine.ReadsBoolean?"true":"8");else Advance(null);};
         FormClosed+=(s,e)=>clock.Dispose();
     }
@@ -63,15 +65,15 @@ class Runner:Form {
     void Start(bool auto){
         windowStep=breakpointStep=-1;
         clock.Stop();elapsed.Reset();waiting=false;automatic=auto;failed=false;trace.Clear();input.Clear();engine=null;canvas.Active=null;canvas.Traversed=null;canvas.Fault=null;Fault=null;status.ForeColor=Style.Ink;canvas.Reset(model);
-        try{engine=new Engine(model);if(demo)trace.AppendText("Örnek girdi: 8"+Environment.NewLine);RefreshPanel();}
+        try{engine=new Engine(model);if(demo)trace.AppendText(Lang.T("Örnek girdi: 8")+Environment.NewLine);RefreshPanel();}
         catch(Exception ex){Fail(ex);}
     }
     void Toggle(){if(failed || engine==null || engine.Finished)return;if(IsDelay){bool resume=!elapsed.IsRunning;elapsed.Stop();waiting=false;automatic=resume;}else automatic=!automatic;RefreshPanel();}
-    void Submit(){double n;bool flag;if(engine.ReadsBoolean){if(!Engine.ReadBoolean(input.Text,out flag)){status.Text="true ya da false gir.";input.SelectAll();input.Focus();return;}Advance(input.Text);return;}if(!Engine.ReadsText(engine.Current) && !Engine.ReadsAuto(engine.Current) && (!Engine.ReadNumber(input.Text,out n) || (engine.Current.ActionId=="integer" && !Engine.ExactIntegerInput(input.Text,n)))){status.Text=engine.Current.ActionId=="integer"?Engine.IntegerInputHint:"Geçerli bir sayı gir.";input.SelectAll();input.Focus();return;}Advance(input.Text);}
+    void Submit(){double n;bool flag;if(engine.ReadsBoolean){if(!Engine.ReadBoolean(input.Text,out flag)){status.Text=Lang.T("true ya da false gir.");input.SelectAll();input.Focus();return;}Advance(input.Text);return;}if(!Engine.ReadsText(engine.Current) && !Engine.ReadsAuto(engine.Current) && (!Engine.ReadNumber(input.Text,out n) || (engine.Current.ActionId=="integer" && !Engine.ExactIntegerInput(input.Text,n)))){status.Text=Lang.T(engine.Current.ActionId=="integer"?Engine.IntegerInputHint:"Geçerli bir sayı gir.");input.SelectAll();input.Focus();return;}Advance(input.Text);}
     void Advance(string value){
         if(failed || engine==null || engine.Finished)return;
         if(engine.Input && value==null){RefreshPanel();return;}
-        try{string line=engine.Step(value);elapsed.Reset();waiting=false;trace.AppendText(engine.Steps+". "+line+Environment.NewLine);input.Clear();RefreshPanel();}
+        try{string line=engine.Step(value);elapsed.Reset();waiting=false;trace.AppendText(engine.Steps+". "+Lang.T(line)+Environment.NewLine);input.Clear();RefreshPanel();}
         catch(Exception ex){Fail(ex);}
     }
     Action revealDetails;
@@ -79,8 +81,8 @@ class Runner:Form {
         revealDetails();clock.Stop();failed=true;play.Enabled=step.Enabled=false;inputs.Visible=false;
         Fault=engine!=null?engine.Current:null;canvas.Fault=Fault;
         status.ForeColor=Color.FromArgb(198,52,52);
-        status.Text="Hata · "+(Fault!=null?Engine.Name(Fault):"Şema");
-        trace.AppendText("HATA: "+ex.Message+Environment.NewLine);
+        status.Text=Lang.T("Hata · ")+Engine.Name(Fault);
+        trace.AppendText(Lang.T("HATA: ")+Lang.T(ex.Message)+Environment.NewLine);
         canvas.Invalidate();
     }
     void RefreshPanel(){
@@ -94,7 +96,7 @@ class Runner:Form {
         output.Text=engine.LatestOutput.Length==0?"—":engine.LatestOutput;
         variables.Text=engine.Variables.Count+engine.TextValues.Count==0?"—":String.Join("   ·   ",engine.Variables.Select(v=>v.Key+" = "+engine.Show(v.Key,v.Value)).Concat(engine.TextValues.Select(v=>v.Key+" = \""+v.Value+"\"")));
         // a run that stops at a shape with no arrow says so instead of looking like a normal finish
-        status.Text=running?engine.Current.Label:"Tamamlandı · "+engine.Steps+" adım"+(engine.Current.Kind==Shape.End||engine.Current.Kind==Shape.Terminal?"":" · Bitiş'e ulaşmadı");
+        status.Text=running?engine.Current.Label:Lang.T("Tamamlandı · "+engine.Steps+" adım"+(engine.Current.Kind==Shape.End||engine.Current.Kind==Shape.Terminal?"":" · Bitiş'e ulaşmadı"));
         if(ask && engine.Current.Kind==Shape.Window && windowStep!=engine.Steps && (automatic || breakpointStep!=engine.Steps)){windowStep=engine.Steps;string answer;try{answer=LessonExamples.WindowInput(this,engine.Current);}catch(Exception ex){Fail(ex);return;}if(answer==null){Close();return;}input.Text=answer;Submit();return;}
         if(ask){input.Focus();if(demo){input.Text=engine.ReadsBoolean?"true":"8";input.SelectAll();}}
         if(IsDelay){if(automatic || waiting){elapsed.Start();step.Enabled=false;clock.Interval=40;clock.Start();}play.Text=elapsed.IsRunning?"Duraklat":"Devam et";DelayStatus();return;}clock.Interval=(int)speed.Value;

@@ -8,7 +8,7 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <InvariantGlobalization>false</InvariantGlobalization>
     <NoWarn>CS8632</NoWarn>
-    <Version>3.3.0</Version>
+    <Version>3.4.0</Version>
     <Product>flowchartmakerots</Product>
     <AvaloniaTelemetryOptOut>true</AvaloniaTelemetryOptOut>
   </PropertyGroup>
@@ -22,7 +22,7 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- the chart model, the runner engine and the file formats are shared with the Windows version -->
-    <Compile Include="../Model.cs;../Engine.cs;../VariableChecks.cs;../Formats.cs;../Layout.cs;../LessonExamples.cs" />
+    <Compile Include="../Model.cs;../Engine.cs;../VariableChecks.cs;../Formats.cs;../Layout.cs;../LessonExamples.cs;../Lang.cs" />
     <Compile Include="*.cs" />
   </ItemGroup>
   <ItemGroup>

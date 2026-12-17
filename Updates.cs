@@ -65,20 +65,20 @@ partial class Editor {
             if(IsDisposed)return;
             var current=new Version(typeof(Editor).Assembly.GetName().Version.ToString(3));
             if(latest.Version<=current) {
-                MessageBox.Show(this,$"Sürümün {current}. Daha yeni bir sürüm yok.","Güncellemeler");
+                LangForms.Box(this,$"Sürümün {current}. Daha yeni bir sürüm yok.","Güncellemeler");
                 return;
             }
-            if(MessageBox.Show(this,$"Yeni sürüm var ({latest.Version}). İndirilsin mi?\n\nKullandığın sürüm: {current}",
+            if(LangForms.Box(this,$"Yeni sürüm var ({latest.Version}). İndirilsin mi?\n\nKullandığın sürüm: {current}",
                 "Güncelleme bulundu",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;
             using var save=new SaveFileDialog{Title="Yeni sürümü kaydet",Filter="Windows uygulaması (*.exe)|*.exe",
                 FileName=$"flowchartmakerots-{latest.Version}.exe",DefaultExt="exe"};
-            if(save.ShowDialog(this)!=DialogResult.OK)return;
+            if(save.ShowLocalized(this)!=DialogResult.OK)return;
             button.Text="İndiriliyor…";
             await latest.Download(save.FileName);
-            if(!IsDisposed)MessageBox.Show(this,"Yeni sürüm indirildi ve doğrulandı.\n"+save.FileName+
+            if(!IsDisposed)LangForms.Box(this,"Yeni sürüm indirildi ve doğrulandı.\n"+save.FileName+
                 "\n\nÇalışmanı kaydet, uygulamayı kapat ve yeni dosyayı aç.","İndirme tamamlandı");
         } catch(Exception ex) when(ex is HttpRequestException or OperationCanceledException or IOException or UnauthorizedAccessException or JsonException or InvalidDataException) {
-            if(!IsDisposed)MessageBox.Show(this,ex is InvalidDataException ? ex.Message :
+            if(!IsDisposed)LangForms.Box(this,ex is InvalidDataException ? ex.Message :
                 "Güncelleme tamamlanamadı. İnternet bağlantını ve kayıt konumunu kontrol edip tekrar dene.",
                 "Güncellemeler",MessageBoxButtons.OK,MessageBoxIcon.Warning);
         } finally {

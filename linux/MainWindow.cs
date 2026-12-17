@@ -54,7 +54,15 @@ class MainWindow : Window {
         fileMenu.Items.Add(new Separator());
         fileMenu.Items.Add(Item("Çıkış", Close));
         var fileButton = Ui.Btn("Dosya ▾", null, Ui.Dark, Colors.White, "Dosya işlemleri"); fileButton.Flyout = fileMenu;
+        // interface language: Türkçe or English, kept for the next start
+        var languages = new MenuFlyout();
+        var turkish = Item("Türkçe", () => Lang.Set(false)); var english = Item("English", () => Lang.Set(true));
+        turkish.ToggleType = english.ToggleType = MenuItemToggleType.Radio;
+        languages.Items.Add(turkish); languages.Items.Add(english);
+        languages.Opening += (_, _) => { turkish.IsChecked = !Lang.English; english.IsChecked = Lang.English; };
+        var language = Ui.Btn("Dil ▾", null, Ui.Slate, Colors.White, "Arayüz dili"); language.Flyout = languages;
         var files = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 12, 0), Children = {
+            language,
             Ui.Btn("▶  Çalıştır", () => _ = RunChart(true, false), Ui.Mint, Ui.Dark, "Şemayı çalıştır (F5)"),
             Ui.Btn("Adım adım", () => _ = RunChart(false, false), Ui.Slate, Colors.White, "Birer adım ilerle (F10)"),
             fileButton,
@@ -63,7 +71,7 @@ class MainWindow : Window {
 
         // bottom status line
         var bottom = new DockPanel { Height = 34, Background = new SolidColorBrush(Color.FromRgb(234, 238, 250)) };
-        guide = new TextBlock { FontSize = 12, Foreground = Ui.MutedBrush, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 0) };
+        guide = new TextBlock { Tag = LangAva.Raw, FontSize = 12, Foreground = Ui.MutedBrush, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 0) };
         counts = new TextBlock { FontSize = 12, FontWeight = FontWeight.Bold, Foreground = Ui.MutedBrush, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 0) };
         DockPanel.SetDock(counts, Dock.Right); bottom.Children.Add(counts); bottom.Children.Add(guide);
 
@@ -114,7 +122,7 @@ class MainWindow : Window {
         viewMenu.Opening += (_, _) => { gridItem.IsChecked = Board.ShowGrid; orthoItem.IsChecked = Board.Ortho; };
         var viewButton = Ui.Btn("Görünüm ▾", null, null, null, "Izgara, ok biçimi, denetim"); viewButton.Flyout = viewMenu;
         var rightTools = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 8, 0), Children = { alignButton, viewButton } };
-        title = new TextBlock { FontSize = 16, FontWeight = FontWeight.Bold, Foreground = Ui.InkBrush, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0), TextTrimming = TextTrimming.CharacterEllipsis };
+        title = new TextBlock { Tag = LangAva.Raw, FontSize = 16, FontWeight = FontWeight.Bold, Foreground = Ui.InkBrush, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0), TextTrimming = TextTrimming.CharacterEllipsis };
         var tools = new DockPanel { Height = 54, Background = Brushes.White };
         DockPanel.SetDock(leftTools, Dock.Left); DockPanel.SetDock(rightTools, Dock.Right);
         tools.Children.Add(leftTools); tools.Children.Add(rightTools); tools.Children.Add(title);
@@ -177,6 +185,7 @@ class MainWindow : Window {
             if (dropped != null) _ = OpenFile(dropped);
         });
         KeyDown += OnKey;
+        Action relabel = () => { RefreshState(); Board.InvalidateVisual(); }; Lang.Changed += relabel; Closed += (_, _) => Lang.Changed -= relabel;
         RefreshState();
     }
 
@@ -234,7 +243,7 @@ class MainWindow : Window {
     }
 
     void RefreshState() {
-        string name = file == null ? untitled : Path.GetFileNameWithoutExtension(file);
+        string name = file == null ? (untitled == "Adsız şema" ? Lang.T(untitled) : untitled) : Path.GetFileNameWithoutExtension(file);
         title.Text = name + (dirty ? " *" : "");
         Title = title.Text + " — flowchartmakerots";
         counts.Text = Board.Doc.Boxes.Count + " şekil   ·   " + Board.Doc.Edges.Count + " ok";
@@ -242,12 +251,11 @@ class MainWindow : Window {
         undoButton.IsEnabled = Board.CanUndo; redoButton.IsEnabled = Board.CanRedo;
         connect.Background = new SolidColorBrush(Board.Linking ? Ui.Mint : Ui.Light);
         erase.Background = new SolidColorBrush(Board.Erasing ? Color.FromRgb(255, 214, 214) : Ui.Light);
-        guide.Text = Board.Linking ? (Board.Source == null ? "Okun başlayacağı şekle tıkla. Vazgeçmek için Esc." : "Şimdi okun gideceği şekle tıkla.")
+        guide.Text = Board.Selected != null && !Board.Linking && !Board.Erasing && Board.Sel.Count == 1 ? Engine.Name(Board.Selected) + Lang.T(" · çift tıkla ya da F2 ile düzenle · sağ tık: renk ve diğerleri") : Lang.T(Board.Linking ? (Board.Source == null ? "Okun başlayacağı şekle tıkla. Vazgeçmek için Esc." : "Şimdi okun gideceği şekle tıkla.")
             : Board.Erasing ? "Silmek istediğin oka veya şekle tıkla. Bitirmek için Esc."
             : Board.Sel.Count > 1 ? Board.Sel.Count + " şekil seçili. Sürükle, hizala ya da Delete ile sil."
-            : Board.Selected != null ? Engine.Name(Board.Selected) + " · çift tıkla ya da F2 ile düzenle · sağ tık: renk ve diğerleri"
             : Board.Wire != null ? "Ok seçili · çift tıkla ve etiket yaz (Evet / Hayır) · Delete ile sil"
-            : "Soldan bir şekil ekle · boş yeri sürükle: kaydır · tekerlek: yakınlaştır · Ctrl+sürükle: çoklu seçim";
+            : "Soldan bir şekil ekle · boş yeri sürükle: kaydır · tekerlek: yakınlaştır · Ctrl+sürükle: çoklu seçim");
     }
 
     async Task RunChart(bool auto, bool demo) {
@@ -264,7 +272,7 @@ class MainWindow : Window {
     }
     async Task ShowIssues(List<Engine.Issue> issues, bool auto, bool demo) {
         Func<Task> after = null;
-        var list = new ListBox { ItemsSource = issues.Select(i => (i.Warning ? "Uyarı · " : "") + (i.Box == null ? "Şema" : Engine.Name(i.Box)) + "   —   " + i.Text).ToList(), Height = 250, FontSize = 13 };
+        var list = new ListBox { ItemsSource = issues.Select(i => (i.Warning ? Lang.T("Uyarı · ") : "") + Engine.Name(i.Box) + "   —   " + Lang.T(i.Text)).ToList(), Height = 250, FontSize = 13 };
         var body = new StackPanel { Children = {
             new TextBlock { Text = issues.Count == 1 ? "1 sorun bulundu" : issues.Count + " sorun bulundu", FontSize = 17, FontWeight = FontWeight.Bold, Foreground = Ui.InkBrush },
             Ui.Caption("Hatalar çalışmayı durdurur, uyarılar durdurmaz. Satıra çift tıkla, şekil açılır.", 12, false), list } };
@@ -291,7 +299,7 @@ class MainWindow : Window {
     }
     async Task TestDialog() {
         var input = Ui.Field("", true, 68); var expected = Ui.Field(""); var report = Ui.Field("", true, 205); report.IsReadOnly = true;
-        var run = Ui.Btn("Test et", () => report.Text = LessonExamples.Test(Board.Doc, input.Text ?? "", expected.Text ?? ""), Ui.Mint, Ui.Dark);
+        var run = Ui.Btn("Test et", () => report.Text = Lang.T(LessonExamples.Test(Board.Doc, input.Text ?? "", expected.Text ?? "")), Ui.Mint, Ui.Dark);
         var close = Ui.Btn("Kapat", null); close.IsCancel = true;
         var body = new StackPanel { Children = { Ui.Caption("Girdileri sırayla yaz (her satırda bir girdi)"), input, Ui.Caption("Beklenen son çıktı"), expected, Ui.Caption("Test sonucu ve izlenen adımlar"), report } };
         var w = Ui.Dialog("Test senaryosu", body, new StackPanel { Children = { run, close } }, 500);

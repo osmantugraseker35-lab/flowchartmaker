@@ -28,9 +28,9 @@ static partial class LessonExamples {
             if(window){
                 var add=ButtonAt(f,"Görsel seç…",14,247,DialogResult.None);
                 var remove=ButtonAt(f,"Görseli kaldır",132,247,DialogResult.None);
-                add.Click+=(s,e)=>{using(var file=new OpenFileDialog{Filter="PNG ve JPEG (*.png;*.jpg;*.jpeg)|*.png;*.jpg;*.jpeg"})if(file.ShowDialog(f)==DialogResult.OK){
+                add.Click+=(s,e)=>{using(var file=new OpenFileDialog{Filter="PNG ve JPEG (*.png;*.jpg;*.jpeg)|*.png;*.jpg;*.jpeg"})if(file.ShowLocalized(f)==DialogResult.OK){
                     try{if(new FileInfo(file.FileName).Length>1000000)throw new FormatException("Görsel en fazla 1 MB olabilir.");using(var img=Image.FromFile(file.FileName))picture=Convert.ToBase64String(File.ReadAllBytes(file.FileName));add.Text="Görseli değiştir";}
-                    catch(Exception ex){MessageBox.Show(f,ex.Message,"Görsel açılamadı");}
+                    catch(Exception ex){LangForms.Box(f,ex.Message,"Görsel açılamadı");}
                 }};remove.Click+=(s,e)=>{picture="";add.Text="Görsel seç…";};
             }
             Func<bool> addPending=()=>true;
@@ -53,7 +53,7 @@ static partial class LessonExamples {
             if(function)pick.SelectedIndexChanged+=(s,e)=>layout();else ownCheck.CheckedChanged+=(s,e)=>layout();
             f.FormClosing+=(s,e)=>{if(f.DialogResult==DialogResult.OK && !addPending())e.Cancel=true;};
             layout();
-            if(f.ShowDialog(owner)!=DialogResult.OK)return;
+            if(f.ShowLocalized(owner)!=DialogResult.OK)return;
             string action=function?pick.SelectedIndex.ToString():window?new[]{"","text","click"}[pick.SelectedIndex]:new[]{"","zero","message"}[pick.SelectedIndex];
             string custom=ownShown()?own.Text.Trim():"";
             modify(()=>{box.Label=label.Text;box.ActionId=action;if(pick.SelectedIndex==0 || function||window)box.Settings=settings.Text.Trim();else box.Settings="";if(variable!=null)box.Rule=variable.Text.Trim();box.Picture=picture;box.Custom=custom;});
@@ -75,7 +75,7 @@ static partial class LessonExamples {
                 settings.Text=AddVariable(settings.Text,name.Text,v,v.Length>0 && !Engine.ReadNumber(v,out _));
                 settings.SelectionStart=settings.Text.Length;settings.ScrollToCaret();
                 name.Clear();value.Clear();name.Focus();return true;
-            }catch(FormatException ex){MessageBox.Show(f,ex.Message,"Değişken eklenemedi");return false;}
+            }catch(FormatException ex){LangForms.Box(f,ex.Message,"Değişken eklenemedi");return false;}
         }
         add.Click+=(s,e)=>Append();
         return ()=>pick.SelectedIndex!=0 || (name.Text=="" && value.Text=="") || Append();
@@ -99,16 +99,16 @@ static partial class LessonExamples {
     static string ShowWindow(Form f,IWin32Window owner,TextBox field,Box box,int y){
         var go=ButtonAt(f,"Devam et",367,y,DialogResult.OK);f.AcceptButton=go;
         f.CancelButton=ButtonAt(f,"Vazgeç",249,y,DialogResult.Cancel);
-        go.Click+=(s,e)=>{double value;if(!Engine.ReadsText(box) && !Engine.ReadNumber(field.Text,out value)){f.DialogResult=DialogResult.None;MessageBox.Show(f,"Geçerli bir sayı gir.");field.Focus();}};
-        return f.ShowDialog(owner)==DialogResult.OK?field.Text:null;
+        go.Click+=(s,e)=>{double value;if(!Engine.ReadsText(box) && !Engine.ReadNumber(field.Text,out value)){f.DialogResult=DialogResult.None;LangForms.Box(f,"Geçerli bir sayı gir.");field.Focus();}};
+        return f.ShowLocalized(owner)==DialogResult.OK?field.Text:null;
     }
     public static void TestDialog(IWin32Window owner,Chart chart){
         using(var f=Dialog("Test senaryosu",460)){
             var input=TextField(f,"Girdileri sırayla yaz (her satırda bir girdi)","",12);input.Multiline=true;input.Height=68;
             var expected=TextField(f,"Beklenen son çıktı","",110);
             var report=TextField(f,"Test sonucu ve izlenen adımlar","",207);report.Multiline=true;report.ReadOnly=true;report.Height=205;report.ScrollBars=ScrollBars.Vertical;
-            var run=ButtonAt(f,"Test et",367,166,DialogResult.None);run.Click+=(s,e)=>report.Text=Test(chart,input.Text,expected.Text);
-            f.ShowDialog(owner);
+            var run=ButtonAt(f,"Test et",367,166,DialogResult.None);run.Click+=(s,e)=>report.Text=Lang.T(Test(chart,input.Text,expected.Text));
+            f.ShowLocalized(owner);
         }
     }
 }

@@ -47,13 +47,13 @@ class RunWindow : Window {
         speed.ValueChanged += (_, _) => { if (!failed && engine != null && !IsDelay) clock.Interval = TimeSpan.FromMilliseconds((double)(speed.Value ?? 780)); };
 
         heading = Text(13, true); heading.Text = "GÜNCEL ADIM";
-        status = Text(17, true);
+        status = Text(17, true); status.Tag = LangAva.Raw;
         send = Ui.Btn("Onayla", Submit, Ui.Slate, Colors.White);
         input.Margin = new Thickness(0, 0, 7, 0);
         inputs = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6), Children = { input, send } };
         input.KeyDown += (_, e) => { if (e.Key == Key.Enter) { e.Handled = true; Submit(); } };
-        output = Text(19, true); output.Foreground = new SolidColorBrush(Shapes.C(Style.Accent));
-        variables = Text(14, false);
+        output = Text(19, true); output.Tag = LangAva.Raw; output.Foreground = new SolidColorBrush(Shapes.C(Style.Accent));
+        variables = Text(14, false); variables.Tag = LangAva.Raw;
         trace = new TextBox { IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, FontSize = 13, Background = new SolidColorBrush(Color.FromRgb(246, 248, 246)), MinHeight = 140 };
         var side = new DockPanel { Width = 290, Margin = new Thickness(13, 12) };
         var top = new StackPanel { Children = { heading, status, inputs, Ui.Caption("EKRAN ÇIKTISI", 13, true, Ui.InkBrush), output, Ui.Caption("DEĞİŞKENLER", 13, true, Ui.InkBrush), variables, Ui.Caption("ÇALIŞMA GÜNLÜĞÜ", 13, true, Ui.InkBrush) } };
@@ -70,7 +70,7 @@ class RunWindow : Window {
             if (demo && engine.Input) Advance(engine.ReadsBoolean ? "true" : "8"); else Advance(null);
         };
     }
-    void DelayStatus() { double remaining = Math.Max(0, (double)engine.Current.DelaySeconds - elapsed.Elapsed.TotalSeconds); status.Text = (elapsed.IsRunning ? "Bekleniyor" : "Bekleme") + " · " + Math.Ceiling(remaining * 10) / 10 + " sn"; }
+    void DelayStatus() { double remaining = Math.Max(0, (double)engine.Current.DelaySeconds - elapsed.Elapsed.TotalSeconds); status.Text = Lang.T((elapsed.IsRunning ? "Bekleniyor" : "Bekleme") + " · " + Math.Ceiling(remaining * 10) / 10 + " sn"); }
     void Log(string line) { trace.Text += line + "\n"; trace.CaretIndex = trace.Text.Length; }
 
     void Start(bool auto) {
@@ -78,7 +78,7 @@ class RunWindow : Window {
         clock.Stop(); elapsed.Reset(); waiting = false; automatic = auto; failed = false; trace.Text = ""; input.Text = "";
         engine = null; canvas.Active = null; canvas.Traversed = null; canvas.Fault = null; Fault = null; status.Foreground = Ui.InkBrush;
         play.IsEnabled = step.IsEnabled = true; canvas.Reset(model);
-        try { engine = new Engine(model); if (demo) Log("Örnek girdi: 8"); RefreshPanel(); }
+        try { engine = new Engine(model); if (demo) Log(Lang.T("Örnek girdi: 8")); RefreshPanel(); }
         catch (Exception ex) { Fail(ex); }
     }
     void Toggle() {
@@ -89,24 +89,24 @@ class RunWindow : Window {
     void Submit() {
         if (engine == null || engine.Finished || !engine.Input) return;
         string text = input.Text ?? "";
-        if (engine.ReadsBoolean) { if (!Engine.ReadBoolean(text, out _)) { status.Text = "true ya da false gir."; input.SelectAll(); input.Focus(); return; } Advance(text); return; }
+        if (engine.ReadsBoolean) { if (!Engine.ReadBoolean(text, out _)) { status.Text = Lang.T("true ya da false gir."); input.SelectAll(); input.Focus(); return; } Advance(text); return; }
         if (!Engine.ReadsText(engine.Current) && !Engine.ReadsAuto(engine.Current) && (!Engine.ReadNumber(text, out double n) || (engine.Current.ActionId == "integer" && !Engine.ExactIntegerInput(text, n)))) {
-            status.Text = engine.Current.ActionId == "integer" ? Engine.IntegerInputHint : "Geçerli bir sayı gir."; input.SelectAll(); input.Focus(); return;
+            status.Text = Lang.T(engine.Current.ActionId == "integer" ? Engine.IntegerInputHint : "Geçerli bir sayı gir."); input.SelectAll(); input.Focus(); return;
         }
         Advance(text);
     }
     void Advance(string value) {
         if (failed || engine == null || engine.Finished) return;
         if (engine.Input && value == null) { RefreshPanel(); return; }
-        try { string line = engine.Step(value); elapsed.Reset(); waiting = false; Log(engine.Steps + ". " + line); input.Text = ""; RefreshPanel(); }
+        try { string line = engine.Step(value); elapsed.Reset(); waiting = false; Log(engine.Steps + ". " + Lang.T(line)); input.Text = ""; RefreshPanel(); }
         catch (Exception ex) { Fail(ex); }
     }
     void Fail(Exception ex) {
         clock.Stop(); failed = true; play.IsEnabled = step.IsEnabled = false; inputs.IsVisible = false;
         Fault = engine?.Current; canvas.Fault = Fault;
         status.Foreground = new SolidColorBrush(Color.FromRgb(198, 52, 52));
-        status.Text = "Hata · " + (Fault != null ? Engine.Name(Fault) : "Şema");
-        Log("HATA: " + ex.Message);
+        status.Text = Lang.T("Hata · ") + Engine.Name(Fault);
+        Log(Lang.T("HATA: ") + Lang.T(ex.Message));
         canvas.InvalidateVisual();
     }
     void RefreshPanel() {
@@ -119,7 +119,7 @@ class RunWindow : Window {
         play.Content = automatic ? "Duraklat" : "Devam et"; play.IsEnabled = running; step.IsEnabled = running && !ask;
         output.Text = engine.LatestOutput.Length == 0 ? "—" : engine.LatestOutput;
         variables.Text = engine.Variables.Count + engine.TextValues.Count == 0 ? "—" : string.Join("   ·   ", engine.Variables.Select(v => v.Key + " = " + engine.Show(v.Key, v.Value)).Concat(engine.TextValues.Select(v => v.Key + " = \"" + v.Value + "\"")));
-        status.Text = running ? engine.Current.Label : "Tamamlandı · " + engine.Steps + " adım" + (engine.Current.Kind == Shape.End || engine.Current.Kind == Shape.Terminal ? "" : " · Bitiş'e ulaşmadı");
+        status.Text = running ? engine.Current.Label : Lang.T("Tamamlandı · " + engine.Steps + " adım" + (engine.Current.Kind == Shape.End || engine.Current.Kind == Shape.Terminal ? "" : " · Bitiş'e ulaşmadı"));
         if (ask && engine.Current.Kind == Shape.Window && windowStep != engine.Steps && (automatic || breakpointStep != engine.Steps)) {
             windowStep = engine.Steps; _ = AskWindow(); return;
         }
@@ -150,7 +150,7 @@ class RunWindow : Window {
             go.IsDefault = true; cancel.IsCancel = true;
             var w = Ui.Dialog(string.IsNullOrWhiteSpace(box.Label) ? "Veri girişi" : box.Label.Replace('\n', ' '), body, new StackPanel { Children = { cancel, go } }, 495);
             go.Click += async (_, _) => {
-                if (!Engine.ReadsText(box) && !Engine.ReadNumber(field.Text, out _)) { await Ui.Message(w, "Geçerli bir sayı gir."); field.Focus(); return; }
+                if (!Engine.ReadsText(box) && !Engine.ReadNumber(field.Text, out _)) { await Ui.Message(w, Lang.T("Geçerli bir sayı gir.")); field.Focus(); return; }
                 answer = field.Text; w.Close();
             };
             cancel.Click += (_, _) => w.Close();

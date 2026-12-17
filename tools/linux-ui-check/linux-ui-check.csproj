@@ -9,7 +9,7 @@
     <AvaloniaTelemetryOptOut>true</AvaloniaTelemetryOptOut>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../../Model.cs;../../Engine.cs;../../VariableChecks.cs;../../Formats.cs;../../Layout.cs;../../LessonExamples.cs" />
+    <Compile Include="../../Model.cs;../../Engine.cs;../../VariableChecks.cs;../../Formats.cs;../../Layout.cs;../../LessonExamples.cs;../../Lang.cs" />
     <Compile Include="../../linux/*.cs" Exclude="../../linux/Program.cs" />
     <Compile Include="ui-check.cs" />
   </ItemGroup>

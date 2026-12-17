@@ -11,7 +11,7 @@ using System.Reflection;
 [assembly:AssemblyTitle("flowchartmakerots")]
 [assembly:AssemblyProduct("flowchartmakerots")]
 [assembly:AssemblyDescription("Türkçe akış şeması düzenleyicisi")]
-[assembly:AssemblyVersion("3.3.0.0")]
+[assembly:AssemblyVersion("3.4.0.0")]
 [assembly:System.Runtime.Versioning.SupportedOSPlatform("windows6.1")]
 
 namespace Akis {
@@ -35,7 +35,7 @@ partial class Editor:Form {
     }
     Button ButtonFor(string text,Action action,int width,Color bg,Color fg,string tip){
         var b=new Button{Text=text,Width=width,Height=34,FlatStyle=FlatStyle.Flat,BackColor=bg,ForeColor=fg,Font=Style.Font(13,true),Cursor=Cursors.Hand,UseVisualStyleBackColor=false,Margin=new Padding(3,0,3,0)};
-        b.FlatAppearance.BorderSize=0;b.FlatAppearance.BorderColor=bg;b.FlatAppearance.MouseOverBackColor=ControlPaint.Light(bg,0.12f);b.FlatAppearance.MouseDownBackColor=ControlPaint.Dark(bg,0.08f);b.Click+=(s,e)=>action();tips.SetToolTip(b,tip);return b;
+        b.FlatAppearance.BorderSize=0;b.FlatAppearance.BorderColor=bg;b.FlatAppearance.MouseOverBackColor=ControlPaint.Light(bg,0.12f);b.FlatAppearance.MouseDownBackColor=ControlPaint.Dark(bg,0.08f);b.Click+=(s,e)=>action();LangForms.Tip(tips,b,tip);return b;
     }
     static void Put(Control parent,Control child,int x,int y,int w,int h){child.SetBounds(x,y,w,h);parent.Controls.Add(child);}
     static Image Glyph(Shape shape){
@@ -64,9 +64,18 @@ partial class Editor:Form {
         var top=new Panel{Dock=DockStyle.Top,Height=68,BackColor=Dark};
         var brand=Caption("flowchartmakerots",21,true,Color.White);Put(top,brand,17,6,245,28);
         Put(top,Caption("Made by Osman Tuğra Şeker",12,false,Color.FromArgb(205,224,220)),18,34,244,18);
-        var files=new FlowLayoutPanel{Dock=DockStyle.Right,Width=588,Padding=new Padding(0,14,0,0),WrapContents=false};
+        var files=new FlowLayoutPanel{Dock=DockStyle.Right,Width=690,Padding=new Padding(0,14,0,0),WrapContents=false};
         var update=ButtonFor("Güncellemeleri kontrol et",delegate{},188,Color.FromArgb(52,78,78),Color.White,"GitHub üzerinden yeni sürüm ara");
         update.Click+=async (s,e)=>await CheckUpdates(update);
+        // interface language: Türkçe or English, kept for the next start
+        var languages=new ContextMenuStrip();
+        var turkish=new ToolStripMenuItem("Türkçe",null,(s,e)=>Lang.Set(false));
+        var english=new ToolStripMenuItem("English",null,(s,e)=>Lang.Set(true));
+        languages.Items.Add(turkish);languages.Items.Add(english);
+        languages.Opening+=(s,e)=>{turkish.Checked=!Lang.English;english.Checked=Lang.English;};
+        var language=ButtonFor("Dil ▾",delegate{},96,Color.FromArgb(52,78,78),Color.White,"Arayüz dili");
+        language.Click+=(s,e)=>languages.Show(language,new Point(0,language.Height));
+        files.Controls.Add(language);
         files.Controls.Add(update);
         files.Controls.Add(ButtonFor("▶  Çalıştır",()=>RunChart(true,false),95,Color.FromArgb(133,239,208),Dark,"Şemayı çalıştır (F5)"));
         files.Controls.Add(ButtonFor("Adım adım",()=>RunChart(false,false),92,Color.FromArgb(52,78,78),Color.White,"Birer adım ilerle (F10)"));
@@ -231,11 +240,14 @@ partial class Editor:Form {
         Shown+=(s,e)=>{board.Fit();board.Focus();if(initial=="--demo")BeginInvoke((Action)(()=>RunChart(true,true)));else if(!String.IsNullOrEmpty(initial))OpenFile(initial);};
         DragEnter+=(s,e)=>{if(e.Data.GetDataPresent(DataFormats.FileDrop))e.Effect=DragDropEffects.Copy;};
         DragDrop+=(s,e)=>{var dropped=(string[])e.Data.GetData(DataFormats.FileDrop);if(dropped!=null && dropped.Length>0)OpenFile(dropped[0]);};
+        title.Tag=LangForms.Raw; // the file name, not a text to translate
+        LangForms.Attach(this);LangForms.Attach(menu);LangForms.Attach(alignMenu);LangForms.Attach(viewMenu);LangForms.Attach(languages);
+        Action relabel=()=>{LangForms.Refresh();RefreshState();board.Invalidate();};Lang.Changed+=relabel;FormClosed+=(s,e)=>Lang.Changed-=relabel;
         RefreshState();
     }
 
     void RunChart(bool auto,bool demo){
-        if(board.Doc.Boxes.Count==0){MessageBox.Show(this,"Önce bir şekil ekle.","Çalıştır");return;}
+        if(board.Doc.Boxes.Count==0){LangForms.Box(this,"Önce bir şekil ekle.","Çalıştır");return;}
         var issues=Engine.Problems(board.Doc);
         // warnings alone do not interrupt F5; they are listed by "Sorunları denetle" and shown with any error
         if(issues.Any(i=>!i.Warning)){ShowIssues(issues,auto,demo);return;}
@@ -243,7 +255,7 @@ partial class Editor:Form {
     }
     void RunNow(bool auto,bool demo){
         using(var runner=new Runner(board.Doc.Copy(),auto,demo)){
-            runner.ShowDialog(this);
+            runner.ShowLocalized(this);
             // the runner works on a copy: open the chart's own shape, or the edit would change the copy and be lost
             var fault=runner.Fault==null?null:board.Doc.ById(runner.Fault.Id);
             if(fault!=null){board.Reveal(fault);EditLabel();}
@@ -257,13 +269,13 @@ partial class Editor:Form {
             Put(d,Caption(issues.Count==1?"1 sorun bulundu":issues.Count+" sorun bulundu",17,true,Style.Ink),18,14,520,30);
             Put(d,Caption("Hatalar çalışmayı durdurur, uyarılar durdurmaz. Satıra çift tıkla, şekil açılır.",12,false,Style.Muted),18,44,520,22);
             var list=new ListBox{HorizontalScrollbar=true,BorderStyle=BorderStyle.FixedSingle,Font=Style.Font(13),IntegralHeight=false};
-            foreach(var i in issues)list.Items.Add((i.Warning?"Uyarı · ":"")+(i.Box==null?"Şema":Engine.Name(i.Box))+"   —   "+i.Text);
+            foreach(var i in issues)list.Items.Add((i.Warning?Lang.T("Uyarı · "):"")+Engine.Name(i.Box)+"   —   "+Lang.T(i.Text));
             Put(d,list,18,70,524,250);
             int index=0;
             Action edit=()=>{
                 if(index<0||index>=issues.Count)return;
                 var box=issues[index].Box;
-                if(box==null){MessageBox.Show(d,"Bu sorun tek bir şekle bağlı değil. Şemayı düzenle.","Şemayı kontrol et");return;}
+                if(box==null){LangForms.Box(d,"Bu sorun tek bir şekle bağlı değil. Şemayı düzenle.","Şemayı kontrol et");return;}
                 after=()=>{board.Reveal(box);EditLabel();};
                 d.DialogResult=DialogResult.OK;
             };
@@ -275,20 +287,20 @@ partial class Editor:Form {
             Put(d,fix,18,332,116,32);Put(d,anyway,142,332,128,32);Put(d,close,462,332,80,32);
             d.AcceptButton=fix;d.CancelButton=close;
             d.Shown+=(s,e)=>{if(list.Items.Count>0)list.SelectedIndex=0;};
-            d.ShowDialog(this);
+            d.ShowLocalized(this);
         }
         if(after!=null)after();
     }
     void Audit(){
         var issues=Engine.Problems(board.Doc);
-        if(issues.Count==0){MessageBox.Show(this,"Şema temiz. Çalıştırmaya hazır.","Sorunları denetle",MessageBoxButtons.OK,MessageBoxIcon.Information);return;}
+        if(issues.Count==0){LangForms.Box(this,"Şema temiz. Çalıştırmaya hazır.","Sorunları denetle",MessageBoxButtons.OK,MessageBoxIcon.Information);return;}
         ShowIssues(issues,true,false);
     }
     void ZoomBy(float factor){board.ScaleAt(factor,new Point(board.Width/2,board.Height/2));}
     void ToggleGrid(){board.ShowGrid=!board.ShowGrid;board.UpdateState();}
 
     void RefreshState(){
-        string name=file==null?untitled:Path.GetFileNameWithoutExtension(file);
+        string name=file==null?(untitled=="Adsız şema"||untitled=="Tek mi, çift mi?"?Lang.T(untitled):untitled):Path.GetFileNameWithoutExtension(file);
         title.Text=name+(dirty?" *":"");
         string caption=title.Text+" — flowchartmakerots";
         if(Text!=caption)Text=caption;
@@ -500,7 +512,7 @@ partial class Editor:Form {
             }
             d.AcceptButton=ok;d.CancelButton=cancel;
             d.Shown+=(s,e)=>{input.Focus();input.SelectAll();};
-            if(d.ShowDialog(this)==DialogResult.OK){
+            if(d.ShowLocalized(this)==DialogResult.OK){
                 string value=input.Text;
                 string newRule=presets?generated:formula.Text.Trim();
                 if(presets && Same(input.Text)==Same(old) && (old==Style.Bilingual(b.Kind) || old==b.Rule))value=newRule;
@@ -522,15 +534,15 @@ partial class Editor:Form {
     void NewChart(){if(Confirm())LoadChart(new Chart(),null,"Adsız şema");}
     bool Confirm(){
         if(!dirty)return true;
-        var result=MessageBox.Show(this,"Değişiklikler kaydedilsin mi?","flowchartmakerots",MessageBoxButtons.YesNoCancel,MessageBoxIcon.Question);
+        var result=LangForms.Box(this,"Değişiklikler kaydedilsin mi?","flowchartmakerots",MessageBoxButtons.YesNoCancel,MessageBoxIcon.Question);
         return result==DialogResult.No || (result==DialogResult.Yes && Save(false));
     }
-    void Error(string action,Exception ex){MessageBox.Show(this,action+"\n\n"+ex.GetBaseException().Message,"flowchartmakerots",MessageBoxButtons.OK,MessageBoxIcon.Warning);}
+    void Error(string action,Exception ex){LangForms.Box(this,action+"\n\n"+ex.GetBaseException().Message,"flowchartmakerots",MessageBoxButtons.OK,MessageBoxIcon.Warning);}
     const string Filter="Akış şeması (*.akis)|*.akis";
     bool Save(bool choose){
         string path=file;
         if(path==null || choose)using(var d=new SaveFileDialog{Filter=Filter,DefaultExt="akis",AddExtension=true,FileName=file!=null?Path.GetFileName(file):String.IsNullOrWhiteSpace(untitled)?"Akış şeması":untitled}){
-            if(d.ShowDialog(this)!=DialogResult.OK)return false;path=d.FileName;}
+            if(d.ShowLocalized(this)!=DialogResult.OK)return false;path=d.FileName;}
         if(!String.Equals(Path.GetExtension(path),".akis",StringComparison.OrdinalIgnoreCase))path+=".akis"; // x.json typed here is still an .akis file: name it so, or it would not open again
         try{board.Doc.Save(path);file=path;dirty=false;RefreshState();return true;}
         catch(Exception ex){Error("Şema kaydedilemedi.",ex);return false;}
@@ -541,32 +553,32 @@ partial class Editor:Form {
         try{var chart=Formats.Load(path);{if(Formats.IsNative(path))LoadChart(chart,path,"");else{LoadChart(chart,null,Path.GetFileNameWithoutExtension(path));dirty=true;RefreshState();}}}
         catch(Exception ex){Error("Şema açılamadı.",ex);}
     }
-    void OpenDialog(){using(var d=new OpenFileDialog{Filter=Formats.OpenFilter})if(d.ShowDialog(this)==DialogResult.OK)OpenFile(d.FileName);}
+    void OpenDialog(){using(var d=new OpenFileDialog{Filter=Formats.OpenFilter})if(d.ShowLocalized(this)==DialogResult.OK)OpenFile(d.FileName);}
     void ExportFormat(string filter,string ext,string title){
         if(board.Doc.Boxes.Count==0)return;
         using(var d=new SaveFileDialog{Filter=filter,DefaultExt=ext,AddExtension=true,FileName=file==null?"Akış şeması":Path.GetFileNameWithoutExtension(file)}){
-            if(d.ShowDialog(this)==DialogResult.OK)try{string path=d.FileName;if(!String.Equals(Path.GetExtension(path),"."+ext,StringComparison.OrdinalIgnoreCase))path+="."+ext;Formats.Save(board.Doc,path);}catch(Exception ex){Error(title+" dosyası kaydedilemedi.",ex);}
+            if(d.ShowLocalized(this)==DialogResult.OK)try{string path=d.FileName;if(!String.Equals(Path.GetExtension(path),"."+ext,StringComparison.OrdinalIgnoreCase))path+="."+ext;Formats.Save(board.Doc,path);}catch(Exception ex){Error(title+" dosyası kaydedilemedi.",ex);}
         }
     }
     void ExportExe(){
         if(board.Doc.Boxes.Count==0)return;
         var issues=Engine.Problems(board.Doc).Where(i=>!i.Warning).ToList();
-        if(issues.Count>0){MessageBox.Show(this,issues[0].Text,"Önce şemayı düzelt");if(issues[0].Box!=null)board.Reveal(issues[0].Box);return;}
+        if(issues.Count>0){LangForms.Box(this,issues[0].Text,"Önce şemayı düzelt");if(issues[0].Box!=null)board.Reveal(issues[0].Box);return;}
         using(var dialog=new SaveFileDialog{Title="Çalıştırılabilir şema",Filter="Windows uygulaması (*.exe)|*.exe",DefaultExt="exe",FileName=file==null?"Semam":Path.GetFileNameWithoutExtension(file)}){
-            if(dialog.ShowDialog(this)!=DialogResult.OK)return;
+            if(dialog.ShowLocalized(this)!=DialogResult.OK)return;
             try{Program.Export(board.Doc,dialog.FileName);}catch(Exception ex){Error("EXE oluşturulamadı.",ex);}
         }
     }
     void ExportPng(){
         if(board.Doc.Boxes.Count==0)return;
         using(var d=new SaveFileDialog{Filter="PNG görüntüsü (*.png)|*.png",DefaultExt="png",FileName=file==null?"Akış şeması":Path.GetFileNameWithoutExtension(file)}){
-            if(d.ShowDialog(this)==DialogResult.OK)try{board.Export(d.FileName);}catch(Exception ex){Error("Görüntü kaydedilemedi.",ex);}
+            if(d.ShowLocalized(this)==DialogResult.OK)try{board.Export(d.FileName);}catch(Exception ex){Error("Görüntü kaydedilemedi.",ex);}
         }
     }
     void ExportSvg(){
         if(board.Doc.Boxes.Count==0)return;
         using(var d=new SaveFileDialog{Filter="SVG çizimi (*.svg)|*.svg",DefaultExt="svg",FileName=file==null?"Akış şeması":Path.GetFileNameWithoutExtension(file)}){
-            if(d.ShowDialog(this)==DialogResult.OK)try{Svg.Save(board.Doc,d.FileName);}catch(Exception ex){Error("SVG kaydedilemedi.",ex);}
+            if(d.ShowLocalized(this)==DialogResult.OK)try{Svg.Save(board.Doc,d.FileName);}catch(Exception ex){Error("SVG kaydedilemedi.",ex);}
         }
     }
     void Print(){
@@ -585,7 +597,7 @@ partial class Editor:Form {
                     board.DrawDoc(e.Graphics,false);
                     e.HasMorePages=false;
                 };
-                if(dlg.ShowDialog(this)==DialogResult.OK)doc.Print();
+                if(dlg.ShowLocalized(this)==DialogResult.OK)doc.Print();
             }
         }catch(Exception ex){Error("Yazdırılamadı.",ex);}
     }
@@ -672,7 +684,7 @@ static class Program{
             if(chart!=null){Application.Run(new Runner(chart,true,false,true));return;}
             canExport=true;
         }catch(FileNotFoundException){}catch(DirectoryNotFoundException){}
-        catch(Exception ex){MessageBox.Show(ex.Message,"flowchartmakerots");return;}
+        catch(Exception ex){LangForms.Box(ex.Message,"flowchartmakerots");return;}
         Application.Run(new Editor(args.Length==1?args[0]:null));
     }
 }
