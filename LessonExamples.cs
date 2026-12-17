@@ -78,21 +78,19 @@ static class LessonExamples {
         return (prefix.Length==0?"":prefix+"; ")+name+"="+value;
     }
     static Func<bool> VariableEntry(Form f,ComboBox pick,TextBox settings){
-        var name=new TextBox{Left=14,Top=198,Width=137,PlaceholderText="Ör. boy"};
-        var value=new TextBox{Left=254,Top=198,Width=115,PlaceholderText="0"};
-        var type=new ComboBox{Left=159,Top=198,Width=87,DropDownStyle=ComboBoxStyle.DropDownList};
-        type.Items.AddRange(new[]{"Sayı","Metin"});type.SelectedIndex=0;
-        type.SelectedIndexChanged+=(s,e)=>value.PlaceholderText=type.SelectedIndex==0?"0":"Ör. Ada";
+        // name and value only: 5 or 3,5 is a number, anything else (asd) is text
+        var name=new TextBox{Left=14,Top=198,Width=137,PlaceholderText="Ör. a"};
+        var value=new TextBox{Left=159,Top=198,Width=210,PlaceholderText="Ör. 5 ya da asd"};
         var add=ButtonAt(f,"+ Ekle",377,195,DialogResult.None);add.Width=102;
-        f.Controls.AddRange(new Control[]{name,value,type,
+        f.Controls.AddRange(new Control[]{name,value,
             new Label{Left=14,Top=177,Width=137,Text="Değişken adı"},
-            new Label{Left=159,Top=177,Width=87,Text="Tür"},
-            new Label{Left=254,Top=177,Width=115,Text="İlk değer"}});
-        void ShowEntry(){settings.Enabled=name.Enabled=value.Enabled=type.Enabled=add.Enabled=pick.SelectedIndex==0;}
+            new Label{Left=159,Top=177,Width=210,Text="Değeri (sayı ya da metin)"}});
+        void ShowEntry(){settings.Enabled=name.Enabled=value.Enabled=add.Enabled=pick.SelectedIndex==0;}
         pick.SelectedIndexChanged+=(s,e)=>ShowEntry();ShowEntry();
         bool Append(){
             try{
-                settings.Text=AddVariable(settings.Text,name.Text,value.Text,type.SelectedIndex==1);
+                string v=value.Text.Trim();if(Engine.IsQuoted(v))v=v.Substring(1,v.Length-2); // "asd" typed with quotes is the same text
+                settings.Text=AddVariable(settings.Text,name.Text,v,v.Length>0 && !Engine.ReadNumber(v,out _));
                 settings.SelectionStart=settings.Text.Length;settings.ScrollToCaret();
                 name.Clear();value.Clear();name.Focus();return true;
             }catch(FormatException ex){MessageBox.Show(f,ex.Message,"Değişken eklenemedi");return false;}

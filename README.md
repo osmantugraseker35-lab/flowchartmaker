@@ -10,6 +10,14 @@ Windows x64 için tek dosyadır. .NET çalışma zamanını içerir. Çalışman
 
 SHA-256 `5f0527960e353eba0264d41111abd3ac29cfb81ad031822461cf069e61e2d766`
 
+## 3.3.0 sürümü
+
+- **Elle giriş** ve **Girdi** şekillerinde **Giriş türü** listesi yerine **Değer** kutusu var. Değişken adına `a`, değere `5` ya da `asd` yaz: sayıysa sayı, değilse metin olarak kaydedilir ve çalışırken sorulmaz.
+- Değer kutusunu boş bırakırsan değer çalışırken sorulur. Ne yazarsan kabul edilir: `42` sayı, `Ali` metin olur.
+- **Başlangıç** şeklindeki **+ Ekle** bölümünde tür seçmek gerekmez. Ad ve değer yeterli: `a` = `5` sayı, `ad` = `asd` metin olur.
+- Değişken adı harfle başlamalı. `31312sad` gibi rakamla başlayan bir ad yazınca pencere `a31312sad` gibi bir ad önerir.
+- Flowgorithm'e aktarırken yazılan değer bir atama olarak kaydedilir.
+
 ## 3.2.1 sürümü
 
 - **Başlangıç** şeklinde değişken adını, türünü ve ilk değerini girip **+ Ekle** düğmesine basabilirsin.
