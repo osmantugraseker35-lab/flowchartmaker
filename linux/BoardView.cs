@@ -177,7 +177,7 @@ class BoardView : Control {
                     var from = Source; var dest = b; var existing = Doc.Edges.FirstOrDefault(v => v.From == from.Id && v.To == dest.Id);
                     if (existing == null) Modify(() => {
                         string label = "";
-                        if (Engine.IsBranch(from.Kind)) { var exits = Doc.Out(from).ToList(); if (!exits.Any(v => Engine.IsYes(v.Label))) label = "Evet"; else if (!exits.Any(v => Engine.IsNo(v.Label))) label = "Hayır"; }
+                        if (Engine.IsBranch(from.Kind)) { var exits = Doc.Out(from).ToList(); if (!exits.Any(v => Engine.IsYes(v.Label))) label = Lang.Pick("Evet", "Yes"); else if (!exits.Any(v => Engine.IsNo(v.Label))) label = Lang.Pick("Hayır", "No"); }
                         Sel.Clear(); Wire = Doc.Link(from, dest, label);
                     });
                     else { Sel.Clear(); Wire = existing; }

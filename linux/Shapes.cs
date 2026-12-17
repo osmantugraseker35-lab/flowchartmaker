@@ -133,7 +133,7 @@ static class Shapes {
         g.DrawText(t, new Point(area.X + (area.Width - t.MaxTextWidth) / 2, area.Y + (area.Height - t.Height) / 2));
     }
 
-    public static string Caption(Box b) => b.Kind == Shape.Delay ? b.Label + "\n" + Engine.Number(b.DelaySeconds) + " sn" : b.Label;
+    public static string Caption(Box b) => b.Kind == Shape.Delay ? b.Label + "\n" + Engine.Number(b.DelaySeconds) + Lang.Pick(" sn", " s") : b.Label;
 
     // ---- arrows: the same routes as the Windows version
     public static Point Boundary(Shape kind, Rect from, Rect to) {

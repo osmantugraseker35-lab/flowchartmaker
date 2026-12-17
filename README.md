@@ -4,7 +4,7 @@ Windows ve Linux için Türkçe akış şeması düzenleyicisi. Akış çiz, ad�
 
 ## Windows x64 sürümünü indir
 
-[**flowchartmakerots.exe 3.4.0 indir**](https://github.com/osmantugraseker35-lab/flowchartmaker/raw/main/flowchartmakerots.exe) · [Windows derlemesi ve testler](https://github.com/osmantugraseker35-lab/flowchartmaker/actions/workflows/windows.yml)
+[**flowchartmakerots.exe 3.4.1 indir**](https://github.com/osmantugraseker35-lab/flowchartmaker/raw/main/flowchartmakerots.exe) · [Windows derlemesi ve testler](https://github.com/osmantugraseker35-lab/flowchartmaker/actions/workflows/windows.yml)
 
 Windows x64 için tek dosyadır. .NET çalışma zamanını içerir. Çalışmanı kaydet, eski uygulamayı kapat ve indirdiğin dosyayı aç.
 
@@ -12,7 +12,7 @@ SHA-256 `91b843bef3edf507fcf8af062d41b2bee06d4263170926dfa51e38f920c44f31`
 
 ## Linux x64 sürümünü indir
 
-[**flowchartmakerots-linux-x64.tar.gz 3.4.0 indir**](https://github.com/osmantugraseker35-lab/flowchartmaker/raw/main/flowchartmakerots-linux-x64.tar.gz) · [Linux derlemesi ve testler](https://github.com/osmantugraseker35-lab/flowchartmaker/actions/workflows/linux.yml)
+[**flowchartmakerots-linux-x64.tar.gz 3.4.1 indir**](https://github.com/osmantugraseker35-lab/flowchartmaker/raw/main/flowchartmakerots-linux-x64.tar.gz) · [Linux derlemesi ve testler](https://github.com/osmantugraseker35-lab/flowchartmaker/actions/workflows/linux.yml)
 
 Tek dosyadır, .NET çalışma zamanını içerir. Arşivi aç ve çalıştır:
 
@@ -24,6 +24,12 @@ tar xzf flowchartmakerots-linux-x64.tar.gz
 Aynı şema motorunu ve dosya biçimlerini (.akis, .json, .drawio, .fprg) kullanır; Windows'ta kaydedilen şema Linux'ta açılır. Linux sürümünde EXE, SVG dışa aktarma ve yazdırma yoktur.
 
 SHA-256 `099cef93bc5cdbeff436605ec19abc861f597fa8690deaa077b7b6639596ad7d`
+
+## 3.4.1 sürümü
+
+- İngilizce seçildiğinde kalan Türkçe yazılar düzeltildi: kutu içi ipuçları (Ör. a), Evet / Hayır / İptal soruları, test raporu, hata satırları, ilk örnek şema.
+- Karar okları İngilizcede Yes / No olarak etiketlenir (Evet / Hayır da çalışır).
+- Örnek şemanın adı (Tek mi, çift mi?) kaydederken dosya adını bozmuyor.
 
 ## 3.4.0 sürümü
 

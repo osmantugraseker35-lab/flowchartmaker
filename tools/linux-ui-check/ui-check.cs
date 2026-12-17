@@ -140,7 +140,7 @@ static class T {
         Click(dlg, "Vazgeç"); // the button keeps its Turkish content; only the text shown is English
         runner = new RunWindow(Chart.Example(), false, false); runner.Show(); Pump();
         var rtexts = runner.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
-        Check(rtexts.Contains("Next step") && rtexts.Contains("RUN LOG") && rtexts.Contains("Başlangıç\nStart"), "runner in English, shape label kept");
+        Check(rtexts.Contains("Next step") && rtexts.Contains("RUN LOG") && rtexts.Contains("Start"), "runner in English, example in English");
         Shot(runner, "11-english-run.png");
         runner.Close();
         Lang.Set(false); Pump();

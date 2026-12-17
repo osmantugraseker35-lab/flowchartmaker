@@ -80,14 +80,15 @@ public class Chart {
     public static Chart Example() { return EvenOdd(); }
     static Chart EvenOdd() {
         Chart d = new Chart();
-        Box a = d.Add(Shape.Start, 0, 0, Style.Bilingual(Shape.Start));
-        Box b = d.Add(Shape.Data, 0, 116, "Bir sayı gir");
-        Box c = d.Add(Shape.Decision, 0, 244, "Sayı çift mi?");
-        Box l = d.Add(Shape.Display, -155, 380, "“Çift” yaz");
-        Box r = d.Add(Shape.Display, 155, 380, "“Tek” yaz");
-        Box z = d.Add(Shape.End, 0, 502, Style.Bilingual(Shape.End));
-        b.Rule = "sayi"; b.ActionId = "integer"; c.Rule = "ciftmi(sayi)"; l.Rule = "Çift"; r.Rule = "Tek";
-        d.Link(a, b, ""); d.Link(b, c, ""); d.Link(c, l, "Evet"); d.Link(c, r, "Hayır"); d.Link(l, z, ""); d.Link(r, z, "");
+        Box a = d.Add(Shape.Start, 0, 0, Lang.Pick(Style.Bilingual(Shape.Start), "Start"));
+        // in the interface language: the first chart a person sees
+        Box b = d.Add(Shape.Data, 0, 116, Lang.Pick("Bir sayı gir", "Enter a number"));
+        Box c = d.Add(Shape.Decision, 0, 244, Lang.Pick("Sayı çift mi?", "Is the number even?"));
+        Box l = d.Add(Shape.Display, -155, 380, Lang.Pick("“Çift” yaz", "Write “Even”"));
+        Box r = d.Add(Shape.Display, 155, 380, Lang.Pick("“Tek” yaz", "Write “Odd”"));
+        Box z = d.Add(Shape.End, 0, 502, Lang.Pick(Style.Bilingual(Shape.End), "End"));
+        b.Rule = "sayi"; b.ActionId = "integer"; c.Rule = "ciftmi(sayi)"; l.Rule = Lang.Pick("Çift", "Even"); r.Rule = Lang.Pick("Tek", "Odd");
+        d.Link(a, b, ""); d.Link(b, c, ""); d.Link(c, l, Lang.Pick("Evet", "Yes")); d.Link(c, r, Lang.Pick("Hayır", "No")); d.Link(l, z, ""); d.Link(r, z, "");
         return d;
     }
 

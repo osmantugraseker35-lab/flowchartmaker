@@ -11,7 +11,7 @@ using System.Reflection;
 [assembly:AssemblyTitle("flowchartmakerots")]
 [assembly:AssemblyProduct("flowchartmakerots")]
 [assembly:AssemblyDescription("Türkçe akış şeması düzenleyicisi")]
-[assembly:AssemblyVersion("3.4.0.0")]
+[assembly:AssemblyVersion("3.4.1.0")]
 [assembly:System.Runtime.Versioning.SupportedOSPlatform("windows6.1")]
 
 namespace Akis {
@@ -242,7 +242,8 @@ partial class Editor:Form {
         DragDrop+=(s,e)=>{var dropped=(string[])e.Data.GetData(DataFormats.FileDrop);if(dropped!=null && dropped.Length>0)OpenFile(dropped[0]);};
         title.Tag=LangForms.Raw; // the file name, not a text to translate
         LangForms.Attach(this);LangForms.Attach(menu);LangForms.Attach(alignMenu);LangForms.Attach(viewMenu);LangForms.Attach(languages);
-        Action relabel=()=>{LangForms.Refresh();RefreshState();board.Invalidate();};Lang.Changed+=relabel;FormClosed+=(s,e)=>Lang.Changed-=relabel;
+        Action relabel=()=>{if(file==null && !dirty && untitled=="Tek mi, çift mi?")board.Reset(Chart.Example()); // the untouched example, in the new language
+        LangForms.Refresh();RefreshState();board.Invalidate();};Lang.Changed+=relabel;FormClosed+=(s,e)=>Lang.Changed-=relabel;
         RefreshState();
     }
 
@@ -530,6 +531,8 @@ partial class Editor:Form {
         }
     }
 
+    // a file name from a chart title: "Tek mi, çift mi?" has a ? that Windows does not allow
+    static string SafeName(string s){foreach(char c in Path.GetInvalidFileNameChars())s=s.Replace(c.ToString(),"");s=s.Trim().TrimEnd('.');return s.Length==0?"Akış şeması":s;}
     void LoadChart(Chart chart,string path,string name){file=path;untitled=name;dirty=false;board.Reset(chart);RefreshState();}
     void NewChart(){if(Confirm())LoadChart(new Chart(),null,"Adsız şema");}
     bool Confirm(){
@@ -541,7 +544,7 @@ partial class Editor:Form {
     const string Filter="Akış şeması (*.akis)|*.akis";
     bool Save(bool choose){
         string path=file;
-        if(path==null || choose)using(var d=new SaveFileDialog{Filter=Filter,DefaultExt="akis",AddExtension=true,FileName=file!=null?Path.GetFileName(file):String.IsNullOrWhiteSpace(untitled)?"Akış şeması":untitled}){
+        if(path==null || choose)using(var d=new SaveFileDialog{Filter=Filter,DefaultExt="akis",AddExtension=true,FileName=file!=null?Path.GetFileName(file):SafeName(String.IsNullOrWhiteSpace(untitled)||untitled=="Adsız şema"?Lang.T("Akış şeması"):Lang.T(untitled))}){
             if(d.ShowLocalized(this)!=DialogResult.OK)return false;path=d.FileName;}
         if(!String.Equals(Path.GetExtension(path),".akis",StringComparison.OrdinalIgnoreCase))path+=".akis"; // x.json typed here is still an .akis file: name it so, or it would not open again
         try{board.Doc.Save(path);file=path;dirty=false;RefreshState();return true;}
@@ -564,7 +567,7 @@ partial class Editor:Form {
         if(board.Doc.Boxes.Count==0)return;
         var issues=Engine.Problems(board.Doc).Where(i=>!i.Warning).ToList();
         if(issues.Count>0){LangForms.Box(this,issues[0].Text,"Önce şemayı düzelt");if(issues[0].Box!=null)board.Reveal(issues[0].Box);return;}
-        using(var dialog=new SaveFileDialog{Title="Çalıştırılabilir şema",Filter="Windows uygulaması (*.exe)|*.exe",DefaultExt="exe",FileName=file==null?"Semam":Path.GetFileNameWithoutExtension(file)}){
+        using(var dialog=new SaveFileDialog{Title="Çalıştırılabilir şema",Filter="Windows uygulaması (*.exe)|*.exe",DefaultExt="exe",FileName=file==null?Lang.Pick("Semam","MyChart"):Path.GetFileNameWithoutExtension(file)}){
             if(dialog.ShowLocalized(this)!=DialogResult.OK)return;
             try{Program.Export(board.Doc,dialog.FileName);}catch(Exception ex){Error("EXE oluşturulamadı.",ex);}
         }

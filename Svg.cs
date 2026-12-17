@@ -162,7 +162,7 @@ static class Svg {
                   .Append(N(b.Bounds().Right)).Append(',').Append(N(b.Bounds().Y + b.Bounds().Height * .155f))
                   .Append("\" stroke=\"").Append(Hex(line)).Append("\" stroke-width=\"1.6\" fill=\"none\"/>\n");
             }
-            string caption = b.Kind == Shape.Delay ? b.Label + "\n" + Engine.Number(b.DelaySeconds) + " sn" : b.Label;
+            string caption = b.Kind == Shape.Delay ? b.Label + "\n" + Engine.Number(b.DelaySeconds) + Lang.Pick(" sn", " s") : b.Label;
             Text(sb, caption, Style.TextRect(b.Kind, b.Bounds()), b.FontSize > 0 ? b.FontSize : Style.BaseFont(b.Kind), b.Kind != Shape.Note, Hex(Style.Ink));
         }
 

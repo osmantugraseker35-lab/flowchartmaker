@@ -272,7 +272,7 @@ class Board:Control {
                     var from=Source;var dest=b;var existing=Doc.Edges.FirstOrDefault(v=>v.From==from.Id && v.To==dest.Id);
                     if(existing==null)Modify(delegate{
                         string label="";
-                        if(Engine.IsBranch(from.Kind)){var exits=Doc.Out(from).ToList();if(!exits.Any(v=>Engine.IsYes(v.Label)))label="Evet";else if(!exits.Any(v=>Engine.IsNo(v.Label)))label="Hayır";}
+                        if(Engine.IsBranch(from.Kind)){var exits=Doc.Out(from).ToList();if(!exits.Any(v=>Engine.IsYes(v.Label)))label=Lang.Pick("Evet","Yes");else if(!exits.Any(v=>Engine.IsNo(v.Label)))label=Lang.Pick("Hayır","No");}
                         Sel.Clear();Wire=Doc.Link(from,dest,label);});
                     else {Sel.Clear();Wire=existing;}
                     Source=null;LinkMode(false);
@@ -455,7 +455,7 @@ class Board:Control {
                         if(Sel.Count==1)using(var selPath=Style.Path(b.Kind,sel))using(var pen=new Pen(Style.Accent,2){DashStyle=DashStyle.Dash})g.DrawPath(pen,selPath);
                     }
                 }
-                string caption=b.Kind==Shape.Delay?b.Label+"\n"+Engine.Number(b.DelaySeconds)+" sn":b.Label;
+                string caption=b.Kind==Shape.Delay?b.Label+"\n"+Engine.Number(b.DelaySeconds)+Lang.Pick(" sn"," s"):b.Label;
                 RectangleF area=Style.TextRect(b.Kind,r);
                 using(var f=Style.Fit(g,caption,b.Kind,area,b.FontSize))g.DrawString(caption,f,ink,area,fmt);
             }

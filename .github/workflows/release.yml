@@ -5,9 +5,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Sürüm (ör. 3.4.0)'
+        description: 'Sürüm (ör. 3.4.1)'
         required: true
-        default: '3.4.0'
+        default: '3.4.1'
 permissions:
   contents: read
 env:

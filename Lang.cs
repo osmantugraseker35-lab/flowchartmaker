@@ -39,10 +39,24 @@ static class Lang {
             string joined = string.Join(s.Contains("\r\n") ? "\r\n" : "\n", lines.Select(Translate));
             return joined;
         }
+        // "Hata: …", "Beklenen: …": the head is translated and the rest again, as a text of its own
+        foreach (var (tr, en) in Heads) if (s.StartsWith(tr, StringComparison.Ordinal) && s.Length > tr.Length) return en + Translate(s.Substring(tr.Length));
+        // "Karar → Evet" in the run's trace: the arrow taken
+        foreach (var (tr, en) in Tails) if (s.EndsWith(tr, StringComparison.Ordinal) && s.Length > tr.Length) return Translate(s.Substring(0, s.Length - tr.Length)) + en;
+        // "Girdi / Çıktı · Bir sayı gir: Geçerli bir sayı gir.": a known message after the last ": "
+        int colon = s.LastIndexOf(": ", StringComparison.Ordinal);
+        if (colon > 0 && Exact.TryGetValue(s.Substring(colon + 2), out var tail)) return Translate(s.Substring(0, colon + 2)) + tail;
         string t = s;
         foreach (var (tr, en) in Pieces) if (t.Contains(tr)) t = t.Replace(tr, en);
         return t;
     }
+
+    static readonly (string, string)[] Heads = {
+        ("Hata: ", "Error: "), ("HATA: ", "ERROR: "), ("Beklenen: ", "Expected: "), ("Gerçek: ", "Actual: "), ("Bir girdi daha gerekli: ", "One more input is needed: "),
+    };
+    static readonly (string, string)[] Tails = {
+        (" → Evet", " → Yes"), (" → Hayır", " → No"), (" → Hayir", " → No"),
+    };
 
     static readonly Dictionary<string, string> Exact = new(StringComparer.Ordinal) {
         // editor
@@ -81,7 +95,7 @@ static class Lang {
         ["Boş alanı sürükle: tuvali kaydır. Şekli sürükle: taşı. Ctrl+sürükle: alan seç."] = "Drag empty space: pan. Drag a shape: move it. Ctrl+drag: select an area.",
         ["Okun başlayacağı şekle tıkla. Vazgeçmek için Esc."] = "Click the shape the arrow starts from. Esc to cancel.", ["Şimdi okun gideceği şekle tıkla."] = "Now click the shape the arrow goes to.",
         ["Silmek istediğin oka veya şekle tıkla. Bitirmek için Esc."] = "Click the arrow or shape to delete. Esc to finish.",
-        ["Ok seçili · çift tıkla ve etiket yaz (Evet / Hayır) · Delete ile sil"] = "Arrow selected · double-click to write a label (Evet / Hayır) · Delete removes it",
+        ["Ok seçili · çift tıkla ve etiket yaz (Evet / Hayır) · Delete ile sil"] = "Arrow selected · double-click to write a label (Yes / No) · Delete removes it",
         ["Soldan bir şekil ekle · boş yeri sürükle: kaydır · tekerlek: yakınlaştır · Ctrl+sürükle: çoklu seçim"] = "Add a shape from the left · drag empty space: pan · wheel: zoom · Ctrl+drag: select several",
         [" · çift tıkla ya da F2 ile düzenle · sağ tık: renk ve diğerleri"] = " · double-click or F2 to edit · right-click: colors and more",
         ["Adsız şema"] = "Untitled chart", ["Tek mi, çift mi?"] = "Odd or even?", ["Değişiklikler kaydedilsin mi?"] = "Save the changes?", ["Akış şeması"] = "Flowchart",
@@ -112,7 +126,7 @@ static class Lang {
         ["Kendi işlemimi yazacağım"] = "I will write my own operation", ["Gösterilecek metin"] = "Text to show", ["İşlem (ör. sayi += 5; sonuc = sayi * 2)"] = "Operation (e.g. sayi += 5; sonuc = sayi * 2)",
         ["Günlüğe yazılacak metin"] = "Text to write to the log", ["Ekranda gösterilecek metin"] = "Text to show on screen",
         ["Önce çalışacak işlemler (ör. sayac += 1; toplam = 0)"] = "Operations to run first (e.g. sayac += 1; toplam = 0)", ["Ok etiketi"] = "Arrow label",
-        ["Ok etiketi (karar oklarında Evet ya da Hayır)"] = "Arrow label (Evet or Hayır on decision arrows)",
+        ["Ok etiketi (karar oklarında Evet ya da Hayır)"] = "Arrow label (Yes or No on decision arrows)",
         ["Değişken adı"] = "Variable name", ["Değer (sayı ya da metin, boş bırakırsan çalışırken sorulur)"] = "Value (number or text; left empty, it is asked while running)",
         ["Yazılacak metin veya ifade"] = "Text or expression to write", ["Geçerli bir değişken adı yaz. Örnek: boy"] = "Type a valid variable name. Example: boy",
         ["Değer ata"] = "Assign a value", ["Toplama (+)"] = "Add (+)", ["Çıkarma (−)"] = "Subtract (−)", ["Çarpma (×)"] = "Multiply (×)", ["Bölme (÷)"] = "Divide (÷)",
@@ -152,16 +166,16 @@ static class Lang {
         ["Fonksiyon şeklinden bir işlem seç."] = "Choose an operation in the Function shape.", ["Metin bir sayıya dönüştürülemedi."] = "The text could not be converted to a number.",
         ["İkili arama için liste küçükten büyüğe sıralanmalı."] = "For binary search the list must be sorted from small to large.", ["En fazla 1.000 değer sırala."] = "Sort at most 1,000 values.",
         ["Sıralanacak listede tanımsız bir değer var (ör. 0/0). Tanımsız bir değer sıralanamaz."] = "The list to sort has an undefined value (e.g. 0/0). An undefined value cannot be sorted.",
-        ["Geçti"] = "Passed", ["Çıktı farklı"] = "Output differs",
+        ["Geçti"] = "Passed", ["Fonksiyonun girdileri eksik."] = "The function is missing inputs.", ["Çıktı farklı"] = "Output differs",
         // engine
         ["Karar koşulu"] = "Decision condition", ["Girdinin kaydedileceği değişken"] = "Variable for the input", ["Çıktı metni"] = "Output text", ["Hesaplama"] = "Calculation",
-        ["Örnek: sayi % 2 == 0. Okları Evet ve Hayır olarak etiketle. Program koşulu hesaplayıp doğru oku seçer."] = "Example: sayi % 2 == 0. Label the arrows Evet and Hayır. The program works out the condition and takes the right arrow.",
+        ["Örnek: sayi % 2 == 0. Okları Evet ve Hayır olarak etiketle. Program koşulu hesaplayıp doğru oku seçer."] = "Example: sayi % 2 == 0. Label the arrows Yes and No. The program works out the condition and takes the right arrow.",
         ["Örnek: puan. Boş bırakırsan girilen sayı, sayi değişkenine kaydedilir."] = "Example: puan. Left empty, the number entered is stored in sayi.",
         ["Örnek: Sonuç = {toplam} ya da Sonuç = {sayi} * 2. Boş bırakırsan şeklin üzerindeki metin gösterilir."] = "Example: Sonuç = {toplam} or Sonuç = {sayi} * 2. Left empty, the shape's text is shown.",
         ["Örnek: sayi += 5; sayi *= 2 veya sayi++. Birden fazla işlemi ; ile ayır."] = "Example: sayi += 5; sayi *= 2 or sayi++. Separate several operations with ;.",
         ["Sayı sınırın altındaysa"] = "If the number is below a limit", ["Sayı sınırın üstündeyse"] = "If the number is above a limit", ["Sayı sınıra eşitse"] = "If the number equals a limit",
         ["Sayı çiftse"] = "If the number is even", ["Sayı tekse"] = "If the number is odd", ["Sayı sınıra bölünüyorsa"] = "If the number is divisible by a limit",
-        ["Sayı çiftse Evet."] = "Evet if the number is even.", ["Sayı tekse Evet."] = "Evet if the number is odd.",
+        ["Sayı çiftse Evet."] = "Yes if the number is even.", ["Sayı tekse Evet."] = "Yes if the number is odd.",
         ["Değeri yaz"] = "Write the value", ["Değeri olduğu gibi yaz."] = "Write the value as it is.", ["Etiketle birlikte yaz"] = "Write with a label", ["Etiketi ve değeri birlikte yaz."] = "Write the label and the value together.",
         ["İki katını yaz"] = "Write it doubled", ["Değerin iki katını yaz."] = "Write twice the value.", ["Sayıyla çarpıp yaz"] = "Multiply and write",
         ["Sayıya eşitle"] = "Set to a number", ["Sayı iki katına çıkacak."] = "The number will be doubled.", ["Sayının karesi alınacak."] = "The number will be squared.", ["Sayı sıfır olacak."] = "The number will become zero.",
@@ -171,8 +185,8 @@ static class Lang {
         ["Hiçbir şekil başlangıç olamıyor. Başlangıç şekline gelen oku kaldır."] = "No shape can be the start. Remove the arrow going into the Start shape.",
         ["Birden fazla giriş şekli var. Başlangıç için tek giriş bırak."] = "There is more than one entry shape. Leave a single entry for the start.",
         ["Bitiş şeklinden ok çıkıyor. O oku sil."] = "An arrow leaves the End shape. Delete that arrow.",
-        ["Karardan tam iki ok çıkmalı. Biri Evet, diğeri Hayır."] = "Exactly two arrows must leave a decision: one Evet, the other Hayır.",
-        ["Okları 'Evet' ve 'Hayır' olarak etiketle."] = "Label the arrows 'Evet' and 'Hayır'.",
+        ["Karardan tam iki ok çıkmalı. Biri Evet, diğeri Hayır."] = "Exactly two arrows must leave a decision: one Yes, the other No.",
+        ["Okları 'Evet' ve 'Hayır' olarak etiketle."] = "Label the arrows 'Yes' and 'No'.",
         ["Karar koşulunda karşılaştırma yok. Örnek: sayı % 2 == 0"] = "The decision condition has no comparison. Example: sayı % 2 == 0",
         ["Bu şekilden birden fazla ok çıkıyor. Dallanma için Karar ekle."] = "More than one arrow leaves this shape. Add a Decision to branch.",
         ["Bu şekilden birden fazla ok çıkıyor. Dallanma için karar şekli ekle."] = "More than one arrow leaves this shape. Add a decision shape to branch.",
@@ -188,7 +202,7 @@ static class Lang {
         ["100.000 adım sınırına ulaşıldı. Döngü bitmiyor olabilir; döngünün bitiş koşulunu kontrol et."] = "The 100,000 step limit was reached. The loop may never end; check its exit condition.",
         ["Önce sayi değişkenine bir değer ver."] = "Give the variable sayi a value first.", ["Önce bu çalıştırmada bir değer sakla."] = "Store a value in this run first.",
         ["Özel işlem boş. Örnek: sayi += 5"] = "The custom operation is empty. Example: sayi += 5",
-        ["Karardan iki ok çıkmalı. Birine Evet, diğerine Hayır yaz."] = "Two arrows must leave a decision. Write Evet on one and Hayır on the other.",
+        ["Karardan iki ok çıkmalı. Birine Evet, diğerine Hayır yaz."] = "Two arrows must leave a decision. Write Yes on one and No on the other.",
         ["Sonuç bu şema için çok büyük."] = "The result is too large for this chart.", ["Sıfıra bölme yok."] = "Division by zero is not allowed.",
         ["Bu şekilden çıkan ok var olmayan bir şekle gidiyor."] = "An arrow from this shape goes to a shape that does not exist.",
         ["İfade çok derin."] = "The expression is nested too deeply.", ["Kapanış parantezi eksik."] = "A closing parenthesis is missing.", ["Kapanış köşeli parantezi eksik."] = "A closing bracket is missing.",
@@ -223,6 +237,7 @@ static class Lang {
         (new(@"^GÜNCEL ADIM · (\d+)$"), "CURRENT STEP · $1"),
         (new(@"^Tamamlandı · (\d+) adım · Bitiş'e ulaşmadı$"), "Finished · $1 steps · did not reach End"),
         (new(@"^Tamamlandı · (\d+) adım$"), "Finished · $1 steps"),
+        (new(@"^(.*) → ([\d.,]+) saniye$"), "$1 → $2 s"),
         (new(@"^Bekleniyor · (.+) sn$"), "Waiting · $1 s"),
         (new(@"^Bekleme · (.+) sn$"), "Wait · $1 s"),
         (new(@"^“(.+)” değişkenine “(.*)” yazılacak\.$"), "“$2” will be stored in “$1”."),
@@ -230,12 +245,12 @@ static class Lang {
         (new(@"^Ad harfle başlamalı\. Örnek: (.*)$"), "The name must start with a letter. Example: $1"),
         (new(@"^“(.+)” için başka bir şekilde tanım bulunamadı\.$"), "No other shape defines “$1”."),
         (new(@"^Örnek: (.+) girilirse sonuç (.+) olur\.$"), "Example: input $1 gives $2."),
-        (new(@"^Örnek: (.+) girilirse cevap Evet olur\.$"), "Example: input $1 answers Evet."),
-        (new(@"^Örnek: (.+) girilirse cevap Hayır olur\.$"), "Example: input $1 answers Hayır."),
-        (new(@"^Sayı (.+) değerinin altındaysa Evet\.$"), "Evet if the number is below $1."),
-        (new(@"^Sayı (.+) değerinin üstündeyse Evet\.$"), "Evet if the number is above $1."),
-        (new(@"^Sayı (.+) değerine eşitse Evet\.$"), "Evet if the number equals $1."),
-        (new(@"^Sayı (.+) değerine kalansız bölünüyorsa Evet\.$"), "Evet if the number divides by $1 with no remainder."),
+        (new(@"^Örnek: (.+) girilirse cevap Evet olur\.$"), "Example: input $1 answers Yes."),
+        (new(@"^Örnek: (.+) girilirse cevap Hayır olur\.$"), "Example: input $1 answers No."),
+        (new(@"^Sayı (.+) değerinin altındaysa Evet\.$"), "Yes if the number is below $1."),
+        (new(@"^Sayı (.+) değerinin üstündeyse Evet\.$"), "Yes if the number is above $1."),
+        (new(@"^Sayı (.+) değerine eşitse Evet\.$"), "Yes if the number equals $1."),
+        (new(@"^Sayı (.+) değerine kalansız bölünüyorsa Evet\.$"), "Yes if the number divides by $1 with no remainder."),
         (new(@"^Değeri (.+) ile çarpıp yaz\.$"), "Write the value multiplied by $1."),
         (new(@"^Sayı (.+) kadar artacak\.$"), "The number will grow by $1."),
         (new(@"^Sayı (.+) kadar azalacak\.$"), "The number will shrink by $1."),
@@ -282,7 +297,7 @@ static class Lang {
         (" dizisi en fazla 10.000 elemanlı olabilir.", " array can have at most 10,000 elements."), (" dizisi farklı adımlarda yeniden tanımlanıyor.", " array is defined again in different steps."),
         (" dizisinin boyutu belli değil. Başlangıç ayarlarında boyutunu ver, örneğin ", " array has no known size. Give its size in the Start settings, for example "),
         (" sıralaması burada eklemeli sıralama olarak yazıldı; sonuç aynıdır.", " sort is written here as insertion sort; the result is the same."),
-        ("\" kararından Evet ve Hayır olmak üzere iki ok çıkmalı.", "\" decision must have two arrows, Evet and Hayır."),
+        ("\" kararından Evet ve Hayır olmak üzere iki ok çıkmalı.", "\" decision must have two arrows, Yes and No."),
         ("\" şekline birden fazla geri dönüş oku geliyor.", "\" shape has more than one arrow looping back into it."), ("\" döngüsü anlaşılamadı.", "\" loop could not be understood."),
         ("sonsuz döngü: \"", "endless loop: \""), ("\" şekline dönüş koşulsuz.", "\" shape is looped back to without a condition."),
         ("\" birden fazla yoldan ulaşılan, yapısal olmayan bir birleşim.", "\" is an unstructured join reached by more than one path."), ("\" şeklinden birden fazla ok çıkıyor.", "\" shape has more than one arrow leaving it."),

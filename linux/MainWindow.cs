@@ -17,7 +17,7 @@ namespace Akis;
 class MainWindow : Window {
     public readonly BoardView Board = new();
     string file, untitled = "Adsız şema";
-    bool dirty, allowClose;
+    bool dirty, allowClose, example = true; // example: the untouched first chart, redrawn in a new language
     Chart clip;
     readonly TextBlock title, zoom, guide, counts;
     readonly Button undoButton, redoButton, connect, erase;
@@ -185,7 +185,7 @@ class MainWindow : Window {
             if (dropped != null) _ = OpenFile(dropped);
         });
         KeyDown += OnKey;
-        Action relabel = () => { RefreshState(); Board.InvalidateVisual(); }; Lang.Changed += relabel; Closed += (_, _) => Lang.Changed -= relabel;
+        Action relabel = () => { if (example && file == null && !dirty) Board.Reset(Chart.Example()); RefreshState(); Board.InvalidateVisual(); }; Lang.Changed += relabel; Closed += (_, _) => Lang.Changed -= relabel;
         RefreshState();
     }
 
@@ -308,7 +308,7 @@ class MainWindow : Window {
     }
 
     // ---- files
-    void LoadChart(Chart chart, string path, string name) { file = path; untitled = name; dirty = false; Board.Reset(chart); RefreshState(); }
+    void LoadChart(Chart chart, string path, string name) { example = false; file = path; untitled = name; dirty = false; Board.Reset(chart); RefreshState(); }
     async Task NewChart() { if (await Confirm()) LoadChart(new Chart(), null, "Adsız şema"); }
     async Task<bool> Confirm() {
         if (!dirty) return true;
@@ -316,7 +316,7 @@ class MainWindow : Window {
         return answer == false || (answer == true && await Save(false));
     }
     Task Error(string action, Exception ex) => Ui.Message(this, action + "\n\n" + ex.GetBaseException().Message);
-    string SuggestedName => file != null ? Path.GetFileNameWithoutExtension(file) : string.IsNullOrWhiteSpace(untitled) ? "Akış şeması" : untitled;
+    string SuggestedName => file != null ? Path.GetFileNameWithoutExtension(file) : string.IsNullOrWhiteSpace(untitled) || untitled == "Adsız şema" ? Lang.T("Akış şeması") : untitled;
     async Task<string> SavePath(string kind, string ext) {
         var picked = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions {
             Title = kind, SuggestedFileName = SuggestedName + "." + ext, DefaultExtension = ext, ShowOverwritePrompt = true,
