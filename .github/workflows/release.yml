@@ -1,0 +1,64 @@
+name: Release
+# Actions sekmesinde "Run workflow" ile çalıştır: Windows, Linux ve Android paketlerini derler
+# ve hepsini bir GitHub Release'e ekler.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Sürüm (ör. 3.4.0)'
+        required: true
+        default: '3.4.0'
+permissions:
+  contents: read
+env:
+  AVALONIA_TELEMETRY_OPTOUT: '1'
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet run --project tools/checks.csproj -c Release
+      - run: dotnet publish flowchartmakerots.csproj -c Release -o dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/flowchartmakerots.exe
+          if-no-files-found: error
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet run --project tools/linux-ui-check/linux-ui-check.csproj -c Release
+      - run: dotnet publish linux/flowchartmakerots-linux.csproj -c Release -r linux-x64 -o dist
+      - run: tar -C dist -czf flowchartmakerots-linux-x64.tar.gz flowchartmakerots
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: flowchartmakerots-linux-x64.tar.gz
+          if-no-files-found: error
+  release:
+    needs: [windows, linux]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          cd out
+          sha256sum * > SHA256SUMS.txt
+          gh release create "v$VERSION" * --target "$GITHUB_SHA" --title "flowchartmakerots $VERSION" \
+            --notes "Windows: flowchartmakerots.exe · Linux x64: flowchartmakerots-linux-x64.tar.gz · SHA-256 özetleri: SHA256SUMS.txt"
