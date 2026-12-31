@@ -80,8 +80,8 @@ static class RoundTripCheck {
 
     static void Regressions() {
         foreach (var raw in new[] { "9007199254740991", "-9007199254740991", "1000000000000001" })
-            Expect(Execute(Chart.Example(), raw), "Tek", raw);
-        Expect(Execute(Chart.Example(), "9007199254740990"), "Çift", "Çift sayı");
+            Expect(Execute(Chart.Example(), raw), Lang.Pick("Tek", "Odd"), raw);
+        Expect(Execute(Chart.Example(), "9007199254740990"), Lang.Pick("Çift", "Even"), "Çift sayı");
         foreach (var raw in new[] { "9007199254740992", "-9007199254740992", "1,00000000000000001" }) {
             try { Execute(Chart.Example(), raw); }
             catch (FormatException ex) when (ex.Message.Contains(Engine.IntegerInputHint)) { continue; }
@@ -129,11 +129,11 @@ static class RoundTripCheck {
 
         var example = Chart.Example();
         foreach (var edge in example.Out(example.Boxes.Single(box => box.Kind == Shape.Decision)))
-            edge.Label = edge.Label == "Evet" ? "DOĞRU" : "YANLIŞ";
+            edge.Label = edge.Label == Lang.Pick("Evet", "Yes") ? "DOĞRU" : "YANLIŞ";
         foreach (var format in new[] { ".json", ".drawio" }) {
             var copy = Reload(example, format);
-            Expect(Execute(copy, "3"), "Tek", format);
-            Expect(Execute(copy, "4"), "Çift", format);
+            Expect(Execute(copy, "3"), Lang.Pick("Tek", "Odd"), format);
+            Expect(Execute(copy, "4"), Lang.Pick("Çift", "Even"), format);
         }
 
         var loop = new Chart();

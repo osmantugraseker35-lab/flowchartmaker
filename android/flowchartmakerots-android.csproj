@@ -9,8 +9,8 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <NoWarn>CS8632;CS0649</NoWarn>
     <ApplicationId>com.osmantugraseker.flowchartmakerots</ApplicationId>
-    <ApplicationVersion>342</ApplicationVersion>
-    <ApplicationDisplayVersion>3.4.2</ApplicationDisplayVersion>
+    <ApplicationVersion>343</ApplicationVersion>
+    <ApplicationDisplayVersion>3.4.3</ApplicationDisplayVersion>
     <AndroidPackageFormat>apk</AndroidPackageFormat>
     <RuntimeIdentifiers>android-arm64;android-arm;android-x64</RuntimeIdentifiers>
     <AvaloniaTelemetryOptOut>true</AvaloniaTelemetryOptOut>

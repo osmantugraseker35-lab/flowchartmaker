@@ -1,157 +1,42 @@
 # flowchartmakerots
 
-Windows, Linux ve Android için Türkçe akış şeması düzenleyicisi. Akış çiz, adım adım çalıştır ve sonucu test et.
+[Türkçe](README.tr.md) · [Downloads](https://github.com/osmantugraseker35-lab/flowchartmaker/releases/latest)
 
-## Windows x64 sürümünü indir
+Draw a flowchart, run it step by step and test the output on Windows, Linux or Android. Version 3.4.3 starts in English on a fresh install. Use **Language → Türkçe** to switch to Turkish or **Dil → English** to switch back. The application remembers your choice. Existing preferences and your own labels are preserved.
 
-[**flowchartmakerots.exe 3.4.2 indir**](https://github.com/osmantugraseker35-lab/flowchartmaker/raw/main/flowchartmakerots.exe) · [Windows derlemesi ve testler](https://github.com/osmantugraseker35-lab/flowchartmaker/actions/workflows/windows.yml)
+## Install
 
-Windows x64 için tek dosyadır. .NET çalışma zamanını içerir. Çalışmanı kaydet, eski uygulamayı kapat ve indirdiğin dosyayı aç.
+Download the package for your system from [Releases](https://github.com/osmantugraseker35-lab/flowchartmaker/releases). The root-level binaries and update manifest in this repository are the older 3.4.2 builds. For builds from the current source see the platform workflows below.
 
-SHA-256 `e165b2bd998711dd59fe3ac4bb5af341a96fd599f84e11393ca6d9c4c292ec95`
+- [Windows x64](https://github.com/osmantugraseker35-lab/flowchartmaker/actions/workflows/windows.yml) — Save your work, close the previous version and run `flowchartmakerots.exe`. The .NET runtime is included.
+- [Linux x64](https://github.com/osmantugraseker35-lab/flowchartmaker/actions/workflows/linux.yml) — Extract with `tar xzf flowchartmakerots-linux-x64.tar.gz` and run `./flowchartmakerots`. Linux shares the chart engine and file formats with Windows. EXE and SVG export and printing are unavailable on Linux.
+- [Android 7+](https://github.com/osmantugraseker35-lab/flowchartmaker/actions/workflows/android.yml) — Open the APK on your phone. Long-press a shape for the menu and pinch to zoom.
 
-## Linux x64 sürümünü indir
+## First chart
 
-[**flowchartmakerots-linux-x64.tar.gz 3.4.2 indir**](https://github.com/osmantugraseker35-lab/flowchartmaker/raw/main/flowchartmakerots-linux-x64.tar.gz) · [Linux derlemesi ve testler](https://github.com/osmantugraseker35-lab/flowchartmaker/actions/workflows/linux.yml)
+1. Open the example and choose **Run** or **Step**. Enter a number and watch which branch the decision follows. On Windows use F5 to run or F10 to step.
+2. Add a shape from **Shapes**. Double-click to set its action. Connect the source and destination in order. Label decision branches Yes and No. Turkish Evet and Hayır also work.
+3. Use **View → Check for problems** to find unreachable shapes and paths that never reach End. Compare actual and expected output in **File → Test scenarios** where available.
+4. Drag an empty part of the canvas to pan. Hold Ctrl while dragging to select multiple shapes. Save in the native `.akis` format before exporting.
 
-Tek dosyadır, .NET çalışma zamanını içerir. Arşivi aç ve çalıştır:
+A display step can evaluate `Result = {x} * 2`. If x is 7, the result is 14. Escape an operator with a backslash to print it literally.
 
-```bash
-tar xzf flowchartmakerots-linux-x64.tar.gz
-./flowchartmakerots
-```
+## Files and limitations
 
-Aynı şema motorunu ve dosya biçimlerini (.akis, .json, .drawio, .fprg) kullanır; Windows'ta kaydedilen şema Linux'ta açılır. Linux sürümünde EXE, SVG dışa aktarma ve yazdırma yoktur.
+**File → Open / import chart** accepts `.akis`, JSON, draw.io and Flowgorithm files. Export options vary by platform. The Windows editor can export a standalone executable. Flowgorithm imports support integer and Boolean variables, arrays, loops and nonrecursive functions. Unsupported recursion and some bitwise operations cannot be exported. String order follows the Turkish alphabet and decimal output uses a comma. Verify results after converting formats.
 
-SHA-256 `481a91e0429f62090cb5687ed4db28b81fca3d94e883e54d0f8e0047200c4dbb`
+## Build with .NET 10
 
-## Android sürümünü indir
+Run the command for your target. Android also requires the Android workload, JDK 21 and Android SDK.
 
-[**flowchartmakerots.apk 3.4.2 indir**](https://github.com/osmantugraseker35-lab/flowchartmaker/raw/main/flowchartmakerots.apk)
-
-Android 7 ve üstü için. Dosyayı telefonda aç; "bilinmeyen kaynaklardan yükleme" izni istenirse ver. Telefonda şekle uzun basınca menü açılır, iki parmakla yakınlaştırılır.
-
-SHA-256 `e64e1aa21564ab76366a835d253744b5c887d8600663d70d2476844bdd604035`
-
-## 3.4.2 sürümü
-
-- Dil değişince şema da değişir: örnek şemanın yazıları (Bir sayı gir / Enter a number …), Başlangıç / Start, Bitiş / End ve karar okları (Evet / Yes, Hayır / No) seçilen dilde yazılır. Kendi yazdığın yazılar olduğu gibi kalır.
-- Android sürümü (APK).
-
-## 3.4.1 sürümü
-
-- İngilizce seçildiğinde kalan Türkçe yazılar düzeltildi: kutu içi ipuçları (Ör. a), Evet / Hayır / İptal soruları, test raporu, hata satırları, ilk örnek şema.
-- Karar okları İngilizcede Yes / No olarak etiketlenir (Evet / Hayır da çalışır).
-- Örnek şemanın adı (Tek mi, çift mi?) kaydederken dosya adını bozmuyor.
-
-## 3.4.0 sürümü
-
-- Üst çubukta **Dil ▾** düğmesi: arayüz Türkçe ya da English. Seçim bir sonraki açılışta da kalır.
-- Menüler, düğmeler, düzenleme pencereleri, çalıştırıcı, sorun listesi ve hata mesajları seçilen dilde gösterilir. Şekillerin üzerindeki yazılar ve değişken adları olduğu gibi kalır.
-- Linux x64 sürümü (aynı şema motoru ve dosya biçimleri).
-
-## 3.3.0 sürümü
-
-- **Elle giriş** ve **Girdi** şekillerinde **Giriş türü** listesi yerine **Değer** kutusu var. Değişken adına `a`, değere `5` ya da `asd` yaz: sayıysa sayı, değilse metin olarak kaydedilir ve çalışırken sorulmaz.
-- Değer kutusunu boş bırakırsan değer çalışırken sorulur. Ne yazarsan kabul edilir: `42` sayı, `Ali` metin olur.
-- **Başlangıç** şeklindeki **+ Ekle** bölümünde tür seçmek gerekmez. Ad ve değer yeterli: `a` = `5` sayı, `ad` = `asd` metin olur.
-- Değişken adı harfle başlamalı. `31312sad` gibi rakamla başlayan bir ad yazınca pencere `a31312sad` gibi bir ad önerir.
-- Flowgorithm'e aktarırken yazılan değer bir atama olarak kaydedilir.
-
-## 3.2.1 sürümü
-
-- **Başlangıç** şeklinde değişken adını, türünü ve ilk değerini girip **+ Ekle** düğmesine basabilirsin.
-- **İşlem** penceresinde iki sayı veya değişken seçip sonucu yeni bir değişkene yazabilirsin. Örneğin `en = 5` ve `boy = 3` için `alan = en * boy` işlemi 15 verir.
-- **Görünüm → Sorunları denetle** tanımsız değişkeni ve kullanıldığı şekli gösterir. Yalnızca `ben` tanımlıysa `en` ayrı bir ad olarak değerlendirilir.
-- **Güncellemeleri kontrol et** yeni sürümü indirmeden önce onay ister ve indirilen dosyanın SHA-256 özetini doğrular.
-
-## 3.1.2 sürümü
-
-- `2^53 - 1` işlemi artık `9007199254740991` sonucunu verir. Çok büyük sonlu sayılar yuvarlama sırasında sonsuza dönüşmez.
-- Parantezli mantıksal değerler ve `ToFixed` ifadeleri için 646 ek örnek dört dosya biçiminde sınandı. `.fprg` ile yapılan ilk denemede bulunan 17 çıktı farkı düzeltildi.
-- İki test grubunda her biçim için 5.325 deneme yapıldı. Toplam 21.300 karşılaştırmada son çıktı değişmedi ve yeniden çalıştırma hatası görülmedi.
-
-## 3.1.1 sürümü
-
-- Çift/tek örneğinde ve **Tam sayı iste** adımında −9.007.199.254.740.991 ile 9.007.199.254.740.991 arasındaki tam sayıları binlik ayırıcı olmadan girebilirsin. Örneğin `9007199254740991` için sonuç **Tek** olur. Aralık dışındaki ve kesirli girdiler açıklamalı uyarı verir.
-- Flowgorithm dosyalarında metin birleştirme, tırnaklar, mantıksal değerler, iç içe bildirimler ve dizi boyutları düzeltildi.
-- Yeni bir ok çizdikten sonra Delete tuşu yalnızca oku siler. Uzun ok etiketleri PNG ve SVG çıktısına sığar. Boyutlandırma ve geri alma sorunları giderildi.
-- [5 numaralı hata kaydındaki](https://github.com/osmantugraseker35-lab/flowchartmaker/issues/5) 4.679 örnek dört biçimde yeniden sınandı. `.fprg` için son çıktısı değişen 168 örnek ve yeniden çalıştırmada hata veren 67 örnek düzeldi. 18.716 karşılaştırmada çıktı farkı veya yeni çalışma hatası görülmedi. Bu test her dosyayı tekrar flowchartmakerots içinde çalıştırıp son çıktıyı karşılaştırır. [Testleri çalıştırma](tools/README.md)
-
-## Kullanım
-
-- Şekiller panelinde Döngü, Fonksiyon ve Pencere var; yıldız ile favori seçebilirsin. Şekle çift tıklayıp **Ne yapsın?** menüsünü aç.
-- **Dosya → Test senaryoları** gerçek çıktıyı beklenen sonuçla karşılaştırır.
-- **Görünüm → Sorunları denetle** çalışmayı durduran hataları ve Bitiş'e ulaşmayan ya da hiç ulaşılamayan şekiller için uyarıları listeler.
-- Ekran çıktısında yalnızca `=` işaretinden sonraki `{değişken}` içeren kısım hesaplanır: `Sonuç = {sayi} * 2` → `Sonuç = 14`. İşlem işaretinin önüne `\` yazılırsa hesaplanmaz, olduğu gibi gösterilir: `Tarih = {g}\/{a}\/{y}` → `Tarih = 10/12/2026`, `Tel = {k}\-{n}` → `Tel = 212-5551234`.
-- Tuvali kaydırmak için boş alanda sol tuşla sürükle. Birden fazla şekil seçmek için **Ctrl** ile boş alanda sürükle.
-- **Dosya → EXE olarak aktar** açık şemayı bağımsız Windows uygulaması olarak kaydeder.
-- **Dosya → Şema aç / içe aktar** `.akis`, `.json`, `.drawio` (draw.io / diagrams.net) ve `.fprg` (Flowgorithm) dosyalarını açar. **Dosya** menüsündeki **JSON**, **draw.io** ve **Flowgorithm (.fprg) olarak aktar** komutları şemayı bu biçimlerde kaydeder.
-- Flowgorithm dosyalarındaki tam sayı (Integer) ve mantıksal (Boolean) değişkenler, diziler, kullanıcı fonksiyonları, `for` / `while` / `do` döngüleri ve `sqrt`, `len`, `Size`, `Sgn`, `Arcsin`, `Arccos`, `Arctan`, `ToFixed` (çıktıda `ToFixed(3, 2)` → `3,00`), `ToInteger` / `ToReal` (metinden sayıya), `Char`, `ToString` gibi hazır fonksiyonlar çalışır. Kendini çağıran (özyinelemeli) fonksiyonlar desteklenmez.
-- Flowgorithm'e aktarırken Flowgorithm'de olmayan `floor`, `ceiling`, `round`, `sign`, `exp`, `tekmi` / `ciftmi` onun fonksiyonlarıyla aynı sonucu verecek biçimde yazılır; `x <<= n` çarpmaya çevrilir. Flowgorithm'de bit işlemi olmadığından `>>=`, `&=`, `|=`, `^=` içeren şemalar aktarılmaz.
-
-## Önceki sürümlerin testleri
-
-Hiçbir yazılımın hatasız olduğu garanti edilemez; bu proje de öyle. Normal kullanımda (ders, ödev, orta büyüklükte algoritma şemaları) hata çıkma ihtimalinin çok düşük olmasının nedenleri:
-
-- **Sonuçlar gerçek Flowgorithm ile karşılaştırıldı.** Toplam **2.948** şema hem bu uygulamada hem Flowgorithm 4.5'te çalıştırıldı:
-  - **2.600** rastgele üretilmiş şemanın **2.456**'sı birebir aynı sonucu verdi. Kalan **144** farkın tamamı Flowgorithm'in hata verip durduğu durumlar: **77** sıfıra bölme ve **67** üs almada taşma. Bu uygulama bu durumlarda durmaz: `1/0` sonsuz (∞), `0/0` ise "tanımsız" olur.
-  - Elle yazılmış **348** özel durumun **339**'u aynı sonucu verdi. Kalan **9** farkın hepsi bilinen ve bilerek seçilmiş davranışlar: Türkçe alfabe sıralaması, Flowgorithm'in hata verdiği yerlerde sonsuz (∞) ya da "tanımsız" sonuç, `ToInteger(5+3)` gibi Flowgorithm'in reddettiği yazımlar ve Flowgorithm'e aktarılamayan ifadeler.
-- **İnsanların yazdığı gerçek şemalarla denendi.** GitHub'da **592** depo tarandı ve **1.529** farklı Flowgorithm dosyası bulundu. Bunlardan döngü, koşul, fonksiyon, dizi ve iç içe derinliğe göre **en zor 500**'ü seçildi; bu 500'ün **166**'sı Flowgorithm 4.5 ile yan yana çalıştırıldı (her girdiye `5` verildi).
-  - **130**'unda sonuç Flowgorithm ile aynıydı. Bunların 19'u, girdi hep `5` olduğu için iki programda da bitmeyen menü ya da oyun programları.
-  - **12**'sinde yalnızca Flowgorithm hata verdi; hatalar dosyanın kendisinde (tanımlanmamış değişken, sıfıra bölme gibi).
-  - **5**'i kendini çağıran (özyinelemeli) fonksiyon kullandığı için açık bir mesajla reddedildi; bu uygulama özyinelemeyi desteklemez.
-  - Kalan farkların hiçbiri yeni bir hata değil: Türkçe sıralama farkı, rastgele sayı, desteklenmeyen `EOF()`, Flowgorithm'in kendisinin okuyamadığı bir dosya. Bulunan tek gerçek hata (ifadenin içinde satır sonu olan dosyalar) düzeltildi.
-  - Ayrıca bulunan **5** draw.io dosyasının 3'ü açılıp çalıştı. 2'si birden fazla başlangıç şekli içerdiği için açık bir mesajla durdu.
-- **Dosyaya kaydedip geri açma sınandı.** Rastgele üretilmiş **24.000** şema dört biçimin her birine (`.akis`, `.json`, `.drawio`, `.fprg`) kaydedilip geri açıldı. Toplam **96.000** denemenin hiçbirinde sonuç değişmedi.
-- **Bozuk girdi çökertmez.** Rastgele üretilmiş **300.000** ifadenin hiçbiri programı çökertmedi; geçersiz olanlarda Türkçe bir hata mesajı gösterildi. Kayıt önce geçici dosyaya yazıldığı için kayıt sırasında kesinti olsa da eski dosya bozulmaz.
-- Ondalıklı işlemlerde 15 anlamlı basamak kullanılır. 3.1.1 sürümü güvenli aralıktaki tam sayıların son basamağını da korur.
-
-Toplam: **27.119** farklı şema (bunların **171**'i GitHub'dan gerçek dosya) ve **300.000** ifade.
-
-Bilinen küçük farklar (hata değil, bilinçli tercih):
-
-- Sayılar ekranda Türkçe biçimiyle, virgülle yazılır (`2,5`).
-- Metinler `<` / `>` ile Türk alfabesine göre sıralanır; Flowgorithm İngilizce sırayı kullanır.
-- `ToInteger(5+3)` hata vermez, `8` döner.
-
-Bu testlerin kodu bu depoda yoktur; geliştirme makinesinde çalıştırıldı. Binlerce şekilli çok büyük şemalarda hız ölçülmedi, bu durumlarda en kötü ihtimalle yavaşlama beklenir. Bir hata bulursan [Issues](https://github.com/osmantugraseker35-lab/flowchartmaker/issues) bölümünden bildirebilirsin.
-
-## b2410a1 sürümünün ek denetimi
-
-`main` dalındaki `b2410a1` sürümü ayrıca temiz bir çalışma kopyasında denetlendi.
-
-- Ana proje .NET 10 ile derlendi: **0 hata**. CA1416 uyarıları Windows Forms ve GDI+ API'lerinin Windows'a özel olmasından kaynaklanır.
-- `tools/validation-check.cs` denetimi başarıyla tamamlandı: **39/39 kontrol**.
-- GitHub örnekleri, önceki GitHub örnek arşivi ve yerel gerçek örnek klasörleri birlikte tarandı. **826 dosya** bulundu; boş ve aynı içerikli dosyalar çıkarılınca **818 benzersiz dosya** kaldı.
-- Bu toplu koşuda sonuçlar şöyle sınıflandırıldı: **671 PASS**, **56 INFINITE_OR_LIMIT**, **54 LOAD_ERROR**, **37 STEP_ERROR**.
-- Çalıştırma girdileri dosya dışından istenince sayılar için `5`, Boolean değerler için `true`, metinler için `test` kullanıldı.
-- `INFINITE_OR_LIMIT`, 100.000 adımda bitmeyen veya verilen girdinin çıkış koşulunu sağlamadığı akışları gösterir. Bu kayıtlar otomatik olarak uygulama hatası sayılmadı; kaynak dosya ve algoritma ayrıca incelenmelidir.
-- Desteklenmeyen Flowgorithm adımları (`breakpoint`, dosya I/O adımları ve benzeri) sessizce yok sayılmıyor; açık hata olarak raporlanıyor.
-- Standalone kullanıcı fonksiyon çağrıları (`Helper()`) içe aktarımda iki kez işlenmiyor; fonksiyon gövdesi bir kez genişletiliyor.
-- Sıkıştırılmış draw.io çizimleri açıldıktan sonra da XML derinliği denetleniyor; aşırı derin içerikler reddediliyor.
-- Çok uzaklaştırılmış görünümde okların ekranı çapraz keserek şekillerden kopuk görünmesi ayrıca bildirilen görsel hata olarak kayıt altına alındı.
-- Gerçek Flowgorithm 4.5 yürütücüsüyle tam otomatik çıktı karşılaştırması için reflection tabanlı bir deneme yapıldı. Flowgorithm'in GUI yürütme katmanı toplu sürücüden kararlı sonuç vermediği için bu karşılaştırma tamamlanmış test sonucu olarak sayılmıyor.
-
-## Kaynaktan derleme
-
-Windows'ta .NET 10 SDK ile:
-
-```powershell
+```sh
 dotnet publish flowchartmakerots.csproj -c Release
-```
-
-Çıktı: `bin/Release/net10.0-windows/win-x64/publish/flowchartmakerots.exe`.
-
-Linux'ta .NET 10 SDK ile:
-
-```bash
 dotnet publish linux/flowchartmakerots-linux.csproj -c Release -r linux-x64 -o dist
+dotnet publish android/flowchartmakerots-android.csproj -c Release -f net10.0-android -o dist
 ```
 
-## Lisans
+Windows checks run with `dotnet run --project tools/checks.csproj -c Release`. Linux UI checks use `dotnet run --project tools/linux-ui-check/linux-ui-check.csproj -c Release`. The [Turkish guide](README.tr.md) also contains historical test reports and release notes.
 
-Bu sürüm [Chart Maker Osman Ücretsiz Dağıtım Lisansı](LICENSE) koşullarıyla yayımlanır. Uygulamayı ve değiştirdiğin sürümleri ücretsiz paylaşabilirsin. Satış, ücretli indirme ve ücretli paket içinde dağıtım yasaktır. Daha önce MIT ile yayımlanan sürümler kendi lisans koşullarını korur.
+## License
 
-`work` klasöründeki eski `.akis` dosyaları geriye dönük uyumluluk örnekleridir.
-
+The [Chart Maker Osman Free Distribution License](LICENSE) applies. Free redistribution of the application and modified versions is permitted. Selling it, charging for downloads and bundling it in paid packages are prohibited. Older MIT releases retain their original terms.

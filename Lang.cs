@@ -9,12 +9,12 @@ namespace Akis {
 // while English is chosen: an exact entry, a pattern for text with numbers or names in it, or known pieces of a longer message.
 // Chart content (shape labels, rules, variable names) is never passed here, so it stays as the person wrote it.
 static class Lang {
-    public static bool English { get; private set; }
+    public static bool English { get; private set; } = true;
     public static event Action Changed;
     static readonly string file = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "flowchartmakerots", "language.txt");
 
     public static void Load() {
-        try { if (File.Exists(file)) English = File.ReadAllText(file).Trim() == "en"; } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        try { if (File.Exists(file)) English = File.ReadAllText(file).Trim() != "tr"; } catch (IOException) { } catch (UnauthorizedAccessException) { }
     }
     public static void Set(bool english) {
         if (English == english) return;
