@@ -139,6 +139,19 @@ static class ValidationCheck {
         Check(!ok.Enabled,"Hatalı sonuç adı");
     }
 
+    static void ThemeTests() {
+        using var board=new Board();
+        board.Reset(Chart.Example());
+        var path=Path.GetTempFileName();
+        try {
+            byte[] Picture(){board.Export(path);return File.ReadAllBytes(path);}
+            var first=Picture();
+            ThemeColors.Toggle();
+            try { Check(first.SequenceEqual(Picture()),"Dışa aktarılan resim temaya göre değişmemeli"); }
+            finally { ThemeColors.Toggle(); }
+        } finally { File.Delete(path); }
+    }
+
     static void UpdateTests() {
         var data=Encoding.UTF8.GetBytes("test");
         var info=new AppUpdate(new Version("3.2.1"),Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(data)));
@@ -155,6 +168,7 @@ static class ValidationCheck {
         InputTests();
         AssignmentTests();
         UpdateTests();
+        ThemeTests();
         Check(Export("11", "'42'").Contains("ToReal(&quot;42&quot;)"), "ToReal");
         Check(Export("4", "'izmir'").Contains("ToChar("), "Büyük harf");
         Reject<InvalidDataException>(() => Export("3", ""), "tarih");

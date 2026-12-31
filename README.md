@@ -8,11 +8,13 @@ The **Dark theme** / **Light theme** button in the top bar switches the look. Th
 
 ## Install
 
-Download the package for your system from [Releases](https://github.com/osmantugraseker35-lab/flowchartmaker/releases). The root-level binaries and update manifest in this repository are the older 3.4.2 builds. For builds from the current source see the platform workflows below.
+Download the package for your system from the [latest release](https://github.com/osmantugraseker35-lab/flowchartmaker/releases/latest). `SHA256SUMS.txt` there lists the checksums.
 
-- [Windows x64](https://github.com/osmantugraseker35-lab/flowchartmaker/actions/workflows/windows.yml) — Save your work, close the previous version and run `flowchartmakerots.exe`. The .NET runtime is included.
-- [Linux x64](https://github.com/osmantugraseker35-lab/flowchartmaker/actions/workflows/linux.yml) — Extract with `tar xzf flowchartmakerots-linux-x64.tar.gz` and run `./flowchartmakerots`. Linux shares the chart engine and file formats with Windows. EXE and SVG export and printing are unavailable on Linux.
-- [Android 7+](https://github.com/osmantugraseker35-lab/flowchartmaker/actions/workflows/android.yml) — Open the APK on your phone. Long-press a shape for the menu and pinch to zoom.
+- [Windows x64](https://github.com/osmantugraseker35-lab/flowchartmaker/releases/latest/download/flowchartmakerots.exe): save your work, close the previous version and run `flowchartmakerots.exe`. The .NET runtime is included.
+- [Linux x64](https://github.com/osmantugraseker35-lab/flowchartmaker/releases/latest/download/flowchartmakerots-linux-x64.tar.gz): extract with `tar xzf flowchartmakerots-linux-x64.tar.gz` and run `./flowchartmakerots`. Linux shares the chart engine and file formats with Windows. EXE and SVG export and printing are unavailable on Linux.
+- [Android 7+](https://github.com/osmantugraseker35-lab/flowchartmaker/releases/latest/download/flowchartmakerots.apk): open the APK on your phone. Long-press a shape for the menu and pinch to zoom. Each build is signed with a temporary key, so remove the older app before installing; save your charts first.
+
+The binaries and `update.json` in the repository root are still the 3.4.2 builds, so the Windows "Check for updates" button does not offer 3.4.4.
 
 ## First chart
 

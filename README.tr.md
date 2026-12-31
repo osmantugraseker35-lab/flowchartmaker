@@ -2,42 +2,23 @@
 
 [English](README.md) · [Güncel indirmeler](https://github.com/osmantugraseker35-lab/flowchartmaker/releases/latest)
 
-3.4.3 sürümünde ilk açılış dili İngilizce. Türkçe için **Language → Türkçe** seç. Kayıtlı tercihlerin korunur.
-
-3.4.4 ile üst çubuğa **Koyu tema** / **Açık tema** düğmesi geldi. İlk açılışta sistem ayarı kullanılır, seçimin saklanır. Dışa aktarılan resimler ve yazdırma açık renkli kalır. Aşağıdaki sabit dosya bağlantıları 3.4.2 sürümüne aittir.
+Güncel sürüm 3.4.4. İlk açılış dili İngilizce; Türkçe için **Language → Türkçe** seç. Kayıtlı tercihlerin korunur.
 
 Windows, Linux ve Android için Türkçe akış şeması düzenleyicisi. Akış çiz, adım adım çalıştır ve sonucu test et.
 
-## Windows x64 sürümünü indir
+## İndir
 
-[**flowchartmakerots.exe 3.4.2 indir**](https://github.com/osmantugraseker35-lab/flowchartmaker/raw/main/flowchartmakerots.exe) · [Windows derlemesi ve testler](https://github.com/osmantugraseker35-lab/flowchartmaker/actions/workflows/windows.yml)
+[Son sürümden](https://github.com/osmantugraseker35-lab/flowchartmaker/releases/latest) sistemine uygun dosyayı indir. Özetler aynı sayfadaki `SHA256SUMS.txt` içinde.
 
-Windows x64 için tek dosyadır. .NET çalışma zamanını içerir. Çalışmanı kaydet, eski uygulamayı kapat ve indirdiğin dosyayı aç.
+- [Windows x64](https://github.com/osmantugraseker35-lab/flowchartmaker/releases/latest/download/flowchartmakerots.exe): tek dosyadır, .NET çalışma zamanını içerir. Çalışmanı kaydet, eski uygulamayı kapat ve indirdiğin dosyayı aç.
+- [Linux x64](https://github.com/osmantugraseker35-lab/flowchartmaker/releases/latest/download/flowchartmakerots-linux-x64.tar.gz): `tar xzf flowchartmakerots-linux-x64.tar.gz`, sonra `./flowchartmakerots`. Aynı şema motorunu ve dosya biçimlerini (.akis, .json, .drawio, .fprg) kullanır. EXE, SVG dışa aktarma ve yazdırma yoktur.
+- [Android 7+](https://github.com/osmantugraseker35-lab/flowchartmaker/releases/latest/download/flowchartmakerots.apk): dosyayı telefonda aç; "bilinmeyen kaynaklardan yükleme" izni istenirse ver. Her derleme geçici anahtarla imzalandığı için eski uygulamayı kaldırıp kur; önce şemalarını kaydet. Şekle uzun basınca menü açılır, iki parmakla yakınlaştırılır.
 
-SHA-256 `e165b2bd998711dd59fe3ac4bb5af341a96fd599f84e11393ca6d9c4c292ec95`
+Depo kökündeki dosyalar ve `update.json` hâlâ 3.4.2 derlemesidir; Windows'taki "Güncellemeleri kontrol et" düğmesi 3.4.4'ü göstermez.
 
-## Linux x64 sürümünü indir
+## 3.4.4 sürümü
 
-[**flowchartmakerots-linux-x64.tar.gz 3.4.2 indir**](https://github.com/osmantugraseker35-lab/flowchartmaker/raw/main/flowchartmakerots-linux-x64.tar.gz) · [Linux derlemesi ve testler](https://github.com/osmantugraseker35-lab/flowchartmaker/actions/workflows/linux.yml)
-
-Tek dosyadır, .NET çalışma zamanını içerir. Arşivi aç ve çalıştır:
-
-```bash
-tar xzf flowchartmakerots-linux-x64.tar.gz
-./flowchartmakerots
-```
-
-Aynı şema motorunu ve dosya biçimlerini (.akis, .json, .drawio, .fprg) kullanır; Windows'ta kaydedilen şema Linux'ta açılır. Linux sürümünde EXE, SVG dışa aktarma ve yazdırma yoktur.
-
-SHA-256 `481a91e0429f62090cb5687ed4db28b81fca3d94e883e54d0f8e0047200c4dbb`
-
-## Android sürümünü indir
-
-[**flowchartmakerots.apk 3.4.2 indir**](https://github.com/osmantugraseker35-lab/flowchartmaker/raw/main/flowchartmakerots.apk)
-
-Android 7 ve üstü için. Dosyayı telefonda aç; "bilinmeyen kaynaklardan yükleme" izni istenirse ver. Telefonda şekle uzun basınca menü açılır, iki parmakla yakınlaştırılır.
-
-SHA-256 `e64e1aa21564ab76366a835d253744b5c887d8600663d70d2476844bdd604035`
+Üst çubuğa **Koyu tema** / **Açık tema** düğmesi geldi. İlk açılışta sistem ayarı kullanılır, seçimin saklanır. Dışa aktarılan resimler ve yazdırma açık renkli kalır.
 
 ## 3.4.2 sürümü
 
