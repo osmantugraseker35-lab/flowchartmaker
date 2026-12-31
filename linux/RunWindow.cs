@@ -48,10 +48,10 @@ class RunView : DockPanel {
         bar.Children.Add(Ui.Btn(standalone ? "Çıkış" : "Düzenleyiciye dön", Close, Ui.Slate, Colors.White));
         if (!Dlg.Phone) bar.Children.Add(new TextBlock { Text = "Adım (ms)", Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0) });
         speed.VerticalAlignment = VerticalAlignment.Center; bar.Children.Add(speed);
-        var theme = Ui.Btn(Theme.ButtonText, Theme.Toggle, Ui.Slate, Colors.White); theme.Margin = new Thickness(10, 0, 0, 0); bar.Children.Add(theme);
-        Action recolor = () => { theme.Content = Theme.ButtonText; canvas.InvalidateVisual(); };
-        AttachedToVisualTree += (_, _) => { Theme.Changed += recolor; recolor(); };
-        DetachedFromVisualTree += (_, _) => Theme.Changed -= recolor;
+        var theme = Ui.Btn(ThemeColors.ButtonText, ThemeColors.Toggle, Ui.Slate, Colors.White); theme.Margin = new Thickness(10, 0, 0, 0); bar.Children.Add(theme);
+        Action recolor = () => { theme.Content = ThemeColors.ButtonText; canvas.InvalidateVisual(); };
+        AttachedToVisualTree += (_, _) => { ThemeColors.Changed += recolor; recolor(); };
+        DetachedFromVisualTree += (_, _) => ThemeColors.Changed -= recolor;
         speed.ValueChanged += (_, _) => { if (!failed && engine != null && !IsDelay) clock.Interval = TimeSpan.FromMilliseconds((double)(speed.Value ?? 780)); };
 
         heading = Text(13, true); heading.Text = "GÜNCEL ADIM";

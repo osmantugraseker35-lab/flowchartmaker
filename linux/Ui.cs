@@ -22,17 +22,17 @@ static class Ui {
     }
     static Color Themed(Color light, bool text) {
         var c = System.Drawing.Color.FromArgb(light.A, light.R, light.G, light.B);
-        return Shapes.C(text ? Theme.Fore(c) : Theme.Back(c));
+        return Shapes.C(text ? ThemeColors.Fore(c) : ThemeColors.Back(c));
     }
     public static SolidColorBrush Back(Color light) => Brush(light, false);
     public static SolidColorBrush Fore(Color light) => Brush(light, true);
     public static void Recolor() {
-        if (Application.Current != null) Application.Current.RequestedThemeVariant = Theme.Dark ? ThemeVariant.Dark : ThemeVariant.Light;
+        if (Application.Current != null) Application.Current.RequestedThemeVariant = ThemeColors.Dark ? ThemeVariant.Dark : ThemeVariant.Light;
         foreach (var ((light, text), b) in brushes) b.Color = Themed(light, text);
     }
     public static void StartTheme() {
-        Theme.Load(Application.Current?.PlatformSettings?.GetColorValues().ThemeVariant == PlatformThemeVariant.Dark);
-        Theme.Changed += Recolor; Recolor();
+        ThemeColors.Load(Application.Current?.PlatformSettings?.GetColorValues().ThemeVariant == PlatformThemeVariant.Dark);
+        ThemeColors.Changed += Recolor; Recolor();
     }
     public static readonly IBrush InkBrush = Fore(Shapes.C(Style.Ink)), MutedBrush = Fore(Shapes.C(Style.Muted)), ErrorBrush = Fore(Color.FromRgb(178, 34, 34));
 
@@ -169,8 +169,8 @@ class Glyph : Control {
         var r = new Rect(2, 3, 30, 18);
         if (kind == Shape.Connector) r = new Rect(8, 2, 20, 20);
         if (kind == Shape.Decision) r = new Rect(2, 1, 30, 22);
-        var pen = new Pen(new SolidColorBrush(Shapes.C(Theme.Line(Style.Line[(int)kind], Theme.Dark))), 1.4);
-        g.DrawGeometry(new SolidColorBrush(Shapes.C(Theme.Fill(Style.Fill[(int)kind], Theme.Dark))), pen, Shapes.Outline(kind, r));
+        var pen = new Pen(new SolidColorBrush(Shapes.C(ThemeColors.Line(Style.Line[(int)kind], ThemeColors.Dark))), 1.4);
+        g.DrawGeometry(new SolidColorBrush(Shapes.C(ThemeColors.Fill(Style.Fill[(int)kind], ThemeColors.Dark))), pen, Shapes.Outline(kind, r));
         Shapes.Detail(g, pen, kind, r);
     }
 }

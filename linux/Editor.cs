@@ -66,7 +66,7 @@ class Editor : DockPanel {
         languages.Items.Add(turkish); languages.Items.Add(english);
         languages.Opening += (_, _) => { turkish.IsChecked = !Lang.English; english.IsChecked = Lang.English; };
         var language = Ui.Btn("Dil ▾", null, Ui.Slate, Colors.White, "Arayüz dili"); language.Flyout = languages;
-        var theme = Ui.Btn(Theme.ButtonText, Theme.Toggle, Ui.Slate, Colors.White, "Açık ya da koyu görünüm");
+        var theme = Ui.Btn(ThemeColors.ButtonText, ThemeColors.Toggle, Ui.Slate, Colors.White, "Açık ya da koyu görünüm");
         var files = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 12, 0), Children = {
             language,
             theme,
@@ -192,10 +192,10 @@ class Editor : DockPanel {
         Action relabel = () => { Board.Doc.Relabel(Lang.English); RefreshState(); Board.InvalidateVisual(); }; Lang.Changed += relabel; bool listening = true;
         Loaded += (_, _) => { if (!listening) { Lang.Changed += relabel; listening = true; } };
         Unloaded += (_, _) => { if (listening) { Lang.Changed -= relabel; listening = false; } };
-        Action recolor = () => { theme.Content = Theme.ButtonText; foreach (var g in glyphs) g.InvalidateVisual(); RefreshState(); Board.InvalidateVisual(); };
+        Action recolor = () => { theme.Content = ThemeColors.ButtonText; foreach (var g in glyphs) g.InvalidateVisual(); RefreshState(); Board.InvalidateVisual(); };
         bool colouring = false;
-        Loaded += (_, _) => { if (!colouring) { Theme.Changed += recolor; colouring = true; recolor(); } };
-        Unloaded += (_, _) => { if (colouring) { Theme.Changed -= recolor; colouring = false; } };
+        Loaded += (_, _) => { if (!colouring) { ThemeColors.Changed += recolor; colouring = true; recolor(); } };
+        Unloaded += (_, _) => { if (colouring) { ThemeColors.Changed -= recolor; colouring = false; } };
         RefreshState();
     }
 

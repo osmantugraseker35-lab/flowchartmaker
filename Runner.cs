@@ -37,8 +37,8 @@ class Runner:Form {
         var screen=Screen.PrimaryScreen.WorkingArea;ClientSize=new Size(Math.Min(1010,screen.Width-35),Math.Min(670,screen.Height-60));
         var bar=new FlowLayoutPanel{Dock=DockStyle.Top,Height=54,BackColor=Color.FromArgb(28,49,51),Padding=new Padding(12,10,0,0),WrapContents=false};
         play=Btn("Duraklat",Toggle,114,Color.FromArgb(177,238,207),Color.FromArgb(28,49,51));step=Btn("Sonraki adım",()=>{automatic=false;if(IsDelay){waiting=true;RefreshPanel();}else Advance(null);},124);
-        bar.Controls.Add(play);bar.Controls.Add(step);bar.Controls.Add(Btn("Baştan başlat",()=>{demo=false;Start(true);},129));bar.Controls.Add(Btn(standalone?"Çıkış":"Düzenleyiciye dön",Close,153));bar.Controls.Add(new Label{Text="Adım (ms)",ForeColor=Color.White,Width=72,Height=32,TextAlign=ContentAlignment.MiddleRight});bar.Controls.Add(speed);var theme=Btn(Theme.ButtonText,Theme.Toggle,92);theme.Margin=new Padding(10,0,0,0);bar.Controls.Add(theme);
-        Action recolor=()=>{ThemeForms.Menus();theme.Text=Theme.ButtonText;LangForms.Attach(this);canvas.Invalidate();};Theme.Changed+=recolor;FormClosed+=(s,e)=>Theme.Changed-=recolor;speed.ValueChanged+=(s,e)=>{if(!failed&&engine!=null&&!IsDelay)clock.Interval=(int)speed.Value;};
+        bar.Controls.Add(play);bar.Controls.Add(step);bar.Controls.Add(Btn("Baştan başlat",()=>{demo=false;Start(true);},129));bar.Controls.Add(Btn(standalone?"Çıkış":"Düzenleyiciye dön",Close,153));bar.Controls.Add(new Label{Text="Adım (ms)",ForeColor=Color.White,Width=72,Height=32,TextAlign=ContentAlignment.MiddleRight});bar.Controls.Add(speed);var theme=Btn(ThemeColors.ButtonText,ThemeColors.Toggle,92);theme.Margin=new Padding(10,0,0,0);bar.Controls.Add(theme);
+        Action recolor=()=>{ThemeForms.Menus();theme.Text=ThemeColors.ButtonText;LangForms.Attach(this);canvas.Invalidate();};ThemeColors.Changed+=recolor;FormClosed+=(s,e)=>ThemeColors.Changed-=recolor;speed.ValueChanged+=(s,e)=>{if(!failed&&engine!=null&&!IsDelay)clock.Interval=(int)speed.Value;};
         side=new TableLayoutPanel{Dock=DockStyle.Right,Width=278,ColumnCount=1,RowCount=9,Padding=new Padding(13,12,13,12),BackColor=Color.White};
         side.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
         foreach(int h in new[]{23,60,40,22,57,22,52,22})side.RowStyles.Add(new RowStyle(SizeType.Absolute,h));side.RowStyles.Add(new RowStyle(SizeType.Percent,100));
@@ -65,7 +65,7 @@ class Runner:Form {
     int windowStep=-1,breakpointStep=-1;
     void Start(bool auto){
         windowStep=breakpointStep=-1;
-        clock.Stop();elapsed.Reset();waiting=false;automatic=auto;failed=false;trace.Clear();input.Clear();engine=null;canvas.Active=null;canvas.Traversed=null;canvas.Fault=null;Fault=null;status.ForeColor=Theme.Fore(Style.Ink);canvas.Reset(model);
+        clock.Stop();elapsed.Reset();waiting=false;automatic=auto;failed=false;trace.Clear();input.Clear();engine=null;canvas.Active=null;canvas.Traversed=null;canvas.Fault=null;Fault=null;status.ForeColor=ThemeColors.Fore(Style.Ink);canvas.Reset(model);
         try{engine=new Engine(model);if(demo)trace.AppendText(Lang.T("Örnek girdi: 8")+Environment.NewLine);RefreshPanel();}
         catch(Exception ex){Fail(ex);}
     }
@@ -81,7 +81,7 @@ class Runner:Form {
     void Fail(Exception ex){
         revealDetails();clock.Stop();failed=true;play.Enabled=step.Enabled=false;inputs.Visible=false;
         Fault=engine!=null?engine.Current:null;canvas.Fault=Fault;
-        status.ForeColor=Theme.Fore(Color.FromArgb(198,52,52));
+        status.ForeColor=ThemeColors.Fore(Color.FromArgb(198,52,52));
         status.Text=Lang.T("Hata · ")+Engine.Name(Fault);
         trace.AppendText(Lang.T("HATA: ")+Lang.T(ex.Message)+Environment.NewLine);
         canvas.Invalidate();

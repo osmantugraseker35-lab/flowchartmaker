@@ -151,13 +151,13 @@ static class T {
         Check(Lang.Translate("Tanımsız değişken: x") == "Undefined variable: x" && Lang.Translate("3 sorun bulundu") == "3 problems found", "translated messages");
 
         // dark theme: switched from the top bar, also while a chart runs; kept for the next start; the PNG stays white
-        Ui.StartTheme(); if (Theme.Dark) Theme.Toggle();
+        Ui.StartTheme(); if (ThemeColors.Dark) ThemeColors.Toggle();
         main.Width = 1280; board.Reset(Chart.Example()); Pump(); board.Fit();
         Shot(main, "theme-light.png");
         var lightPng = new MemoryStream(); board.ExportPng(lightPng);
         Click(main, "Koyu tema");
-        Check(Theme.Dark && Application.Current.RequestedThemeVariant == Avalonia.Styling.ThemeVariant.Dark, "dark theme on");
-        Theme.Load(false); Check(Theme.Dark, "choice kept, over the system setting");
+        Check(ThemeColors.Dark && Application.Current.RequestedThemeVariant == Avalonia.Styling.ThemeVariant.Dark, "dark theme on");
+        ThemeColors.Load(false); Check(ThemeColors.Dark, "choice kept, over the system setting");
         Shot(main, "theme-dark.png");
         var darkPng = new MemoryStream(); board.ExportPng(darkPng);
         Check(lightPng.ToArray().SequenceEqual(darkPng.ToArray()), "exported PNG is the same in both themes");
@@ -166,12 +166,12 @@ static class T {
         runner = new RunWindow(Chart.Example(), false, false); runner.Show(); Pump();
         for (int i = 0; i < 3; i++) Click(runner, "Sonraki adım");
         Shot(runner, "theme-dark-run.png");
-        Click(runner, "Açık tema"); Check(!Theme.Dark, "switched while running");
+        Click(runner, "Açık tema"); Check(!ThemeColors.Dark, "switched while running");
         Shot(runner, "theme-light-run.png");
-        Click(runner, "Koyu tema"); Check(Theme.Dark, "and back");
+        Click(runner, "Koyu tema"); Check(ThemeColors.Dark, "and back");
         runner.Close(); Pump();
         Shot(main, "theme-dark-after-run.png");
-        Theme.Toggle(); Pump();
+        ThemeColors.Toggle(); Pump();
 
         // phone (Android): the same editor on one screen; dialogs and the runner are layers over it
         var shell = new Grid(); Dlg.Layer = shell; var ed = new Editor(); shell.Children.Add(ed);

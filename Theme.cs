@@ -7,7 +7,7 @@ using System.Linq;
 namespace Akis {
 // Light or dark interface. The system's setting until the person picks one; the pick is kept for the next start.
 // Every dark colour is written here, next to the light one it replaces. Exported pictures and printing stay light.
-static class Theme {
+static class ThemeColors {
     public static bool Dark { get; private set; }
     public static event Action Changed;
     static readonly string file = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "flowchartmakerots", "theme.txt");

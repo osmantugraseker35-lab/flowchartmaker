@@ -45,7 +45,7 @@ partial class Editor:Form {
             SizeF s=Style.Size(shape);
             float k=Math.Min(30f/s.Width,17f/s.Height),w=s.Width*k,h=s.Height*k;
             var r=new RectangleF((38-w)/2,(26-h)/2,w,h);
-            using(var p=Style.Path(shape,r))using(var fill=new SolidBrush(Theme.Fill(Style.Fill[(int)shape],Theme.Dark)))using(var pen=new Pen(Theme.Line(Style.Line[(int)shape],Theme.Dark),1.4f)){
+            using(var p=Style.Path(shape,r))using(var fill=new SolidBrush(ThemeColors.Fill(Style.Fill[(int)shape],ThemeColors.Dark)))using(var pen=new Pen(ThemeColors.Line(Style.Line[(int)shape],ThemeColors.Dark),1.4f)){
                 g.FillPath(fill,p);g.DrawPath(pen,p);Style.Detail(g,pen,shape,r);
             }
         }
@@ -76,7 +76,7 @@ partial class Editor:Form {
         var language=ButtonFor("Dil ▾",delegate{},96,Color.FromArgb(52,78,78),Color.White,"Arayüz dili");
         language.Click+=(s,e)=>languages.Show(language,new Point(0,language.Height));
         files.Controls.Add(language);
-        var theme=ButtonFor(Theme.ButtonText,Theme.Toggle,92,Color.FromArgb(52,78,78),Color.White,"Açık ya da koyu görünüm");
+        var theme=ButtonFor(ThemeColors.ButtonText,ThemeColors.Toggle,92,Color.FromArgb(52,78,78),Color.White,"Açık ya da koyu görünüm");
         files.Controls.Add(theme);
         files.Controls.Add(update);
         files.Controls.Add(ButtonFor("▶  Çalıştır",()=>RunChart(true,false),95,Color.FromArgb(133,239,208),Dark,"Şemayı çalıştır (F5)"));
@@ -128,7 +128,7 @@ partial class Editor:Form {
             foreach(Shape kind in favorites.Concat(palette.Where(k=>!favorites.Contains(k)))){
                 rows[kind].Top=48+row++*48;
                 stars[kind].Text=favorites.Contains(kind)?"★":"☆";
-                stars[kind].ForeColor=Theme.Fore(favorites.Contains(kind)?Color.FromArgb(190,125,0):Style.Muted);
+                stars[kind].ForeColor=ThemeColors.Fore(favorites.Contains(kind)?Color.FromArgb(190,125,0):Style.Muted);
             }
             side.AutoScrollMinSize=new Size(0,48+palette.Length*48+8);
             side.AutoScrollPosition=new Point(0,scrollY);
@@ -248,9 +248,9 @@ partial class Editor:Form {
         LangForms.Attach(this);LangForms.Attach(menu);LangForms.Attach(alignMenu);LangForms.Attach(viewMenu);LangForms.Attach(languages);
         Action relabel=()=>{board.Doc.Relabel(Lang.English); // the example texts and the Evet / Hayır arrows, in the new language
         LangForms.Refresh();RefreshState();board.Invalidate();};Lang.Changed+=relabel;FormClosed+=(s,e)=>Lang.Changed-=relabel;
-        Action recolor=()=>{ThemeForms.Menus();theme.Text=Theme.ButtonText;LangForms.Refresh();arrange();RefreshState();
+        Action recolor=()=>{ThemeForms.Menus();theme.Text=ThemeColors.ButtonText;LangForms.Refresh();arrange();RefreshState();
         foreach(var pair in shapeButtons){var old=pair.Value.Image;pair.Value.Image=Glyph(pair.Key);old.Dispose();}
-        board.Invalidate();};Theme.Changed+=recolor;FormClosed+=(s,e)=>Theme.Changed-=recolor;
+        board.Invalidate();};ThemeColors.Changed+=recolor;FormClosed+=(s,e)=>ThemeColors.Changed-=recolor;
         RefreshState();
     }
 
@@ -318,8 +318,8 @@ partial class Editor:Form {
         // Style panel appears only when there is something to style, so the
         // canvas keeps the full width while drawing.
         exportExe.Enabled=exportPng.Enabled=exportSvg.Enabled=exportJson.Enabled=exportDrawio.Enabled=exportFprg.Enabled=board.Doc.Boxes.Count>0;
-        connect.BackColor=board.Linking?Style.Accent:Theme.Back(Light);connect.ForeColor=board.Linking?Color.White:Theme.Fore(Style.Ink);
-        erase.BackColor=board.Erasing?Style.Accent:Theme.Back(Light);erase.ForeColor=board.Erasing?Color.White:Theme.Fore(Style.Ink);
+        connect.BackColor=board.Linking?Style.Accent:ThemeColors.Back(Light);connect.ForeColor=board.Linking?Color.White:ThemeColors.Fore(Style.Ink);
+        erase.BackColor=board.Erasing?Style.Accent:ThemeColors.Back(Light);erase.ForeColor=board.Erasing?Color.White:ThemeColors.Fore(Style.Ink);
         guide.Text=board.Erasing?"Silmek istediğin oka veya şekle tıkla.    Esc · İptal":
             board.Linking?(board.Source==null?"Okun başlayacağı şekle tıkla.    Esc  ·  İptal":"Okun gideceği şekle tıkla.    Esc  ·  İptal"):
             board.Sel.Count>1?board.Sel.Count+" şekil seçili. Sürükleyerek birlikte taşı.":
@@ -692,7 +692,7 @@ static class Program{
     }
     [STAThread] static void Main(string[] args){
         Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
-        Theme.Load(SystemDark());
+        ThemeColors.Load(SystemDark());
         try{
             Chart chart;
             using(var self=File.OpenRead(Application.ExecutablePath))chart=ReadEmbedded(self);

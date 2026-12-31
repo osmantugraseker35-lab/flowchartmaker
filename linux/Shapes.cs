@@ -18,8 +18,8 @@ static class Shapes {
     public static Rect R(SD.RectangleF r) => new(r.X, r.Y, Math.Max(0, r.Width), Math.Max(0, r.Height));
     public static Point P(SD.PointF p) => new(p.X, p.Y);
 
-    public static Color FillOf(Box b, bool dark) => C(Theme.Fill((b.Fill != -1 || b.WhiteFill) ? SD.Color.FromArgb(b.Fill) : Style.Fill[(int)b.Kind], dark));
-    public static Color LineOf(Box b, bool dark) => C(Theme.Line(b.Stroke != -1 ? SD.Color.FromArgb(b.Stroke) : Style.Line[(int)b.Kind], dark));
+    public static Color FillOf(Box b, bool dark) => C(ThemeColors.Fill((b.Fill != -1 || b.WhiteFill) ? SD.Color.FromArgb(b.Fill) : Style.Fill[(int)b.Kind], dark));
+    public static Color LineOf(Box b, bool dark) => C(ThemeColors.Line(b.Stroke != -1 ? SD.Color.FromArgb(b.Stroke) : Style.Line[(int)b.Kind], dark));
 
     static Point Arc(double cx, double cy, double rx, double ry, double degrees) {
         double a = degrees * Math.PI / 180;
