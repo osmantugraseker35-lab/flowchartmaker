@@ -14,7 +14,7 @@ Windows, Linux ve Android için Türkçe akış şeması düzenleyicisi. Akış 
 - [Linux x64](https://github.com/osmantugraseker35-lab/flowchartmaker/releases/latest/download/flowchartmakerots-linux-x64.tar.gz): `tar xzf flowchartmakerots-linux-x64.tar.gz`, sonra `./flowchartmakerots`. Aynı şema motorunu ve dosya biçimlerini (.akis, .json, .drawio, .fprg) kullanır. EXE, SVG dışa aktarma ve yazdırma yoktur.
 - [Android 7+](https://github.com/osmantugraseker35-lab/flowchartmaker/releases/latest/download/flowchartmakerots.apk): dosyayı telefonda aç; "bilinmeyen kaynaklardan yükleme" izni istenirse ver. Her derleme geçici anahtarla imzalandığı için eski uygulamayı kaldırıp kur; önce şemalarını kaydet. Şekle uzun basınca menü açılır, iki parmakla yakınlaştırılır.
 
-Depo kökündeki dosyalar ve `update.json` hâlâ 3.4.2 derlemesidir; Windows'taki "Güncellemeleri kontrol et" düğmesi 3.4.4'ü göstermez.
+Depo kökündeki dosyalar ve `update.json` son sürümün kopyasıdır; Windows'taki "Güncellemeleri kontrol et" düğmesi bunları okur.
 
 ## 3.4.4 sürümü
 

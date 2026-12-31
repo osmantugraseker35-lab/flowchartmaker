@@ -14,7 +14,7 @@ Download the package for your system from the [latest release](https://github.co
 - [Linux x64](https://github.com/osmantugraseker35-lab/flowchartmaker/releases/latest/download/flowchartmakerots-linux-x64.tar.gz): extract with `tar xzf flowchartmakerots-linux-x64.tar.gz` and run `./flowchartmakerots`. Linux shares the chart engine and file formats with Windows. EXE and SVG export and printing are unavailable on Linux.
 - [Android 7+](https://github.com/osmantugraseker35-lab/flowchartmaker/releases/latest/download/flowchartmakerots.apk): open the APK on your phone. Long-press a shape for the menu and pinch to zoom. Each build is signed with a temporary key, so remove the older app before installing; save your charts first.
 
-The binaries and `update.json` in the repository root are still the 3.4.2 builds, so the Windows "Check for updates" button does not offer 3.4.4.
+The files and `update.json` in the repository root are copies of the latest release; the Windows "Check for updates" button reads them.
 
 ## First chart
 
