@@ -1,10 +1,14 @@
 # flowchartmakerots
 
-[English](README.md) · [Güncel indirmeler](https://github.com/osmantugraseker35-lab/flowchartmaker/releases/latest)
+Windows, Linux ve Android için akış şeması düzenleyicisi: akış çiz, adım adım çalıştır ve sonucu test et.
 
-Güncel sürüm 3.4.4. İlk açılış dili İngilizce; Türkçe için **Language → Türkçe** seç. Kayıtlı tercihlerin korunur.
+**[Windows için indir](https://github.com/osmantugraseker35-lab/flowchartmaker/releases/latest/download/flowchartmakerots.exe)** · [Bütün indirmeler](https://github.com/osmantugraseker35-lab/flowchartmaker/releases/latest)
 
-Windows, Linux ve Android için Türkçe akış şeması düzenleyicisi. Akış çiz, adım adım çalıştır ve sonucu test et.
+[English](README.md) · Türkçe
+
+![Adım adım çalışan bir akış şeması](docs/screenshot-tr.webp)
+
+Güncel sürüm 3.4.4. İlk açılış dili İngilizce; Türkçe için **Language → Türkçe**, geri dönmek için **Dil → English** seç. Seçim saklanır; kayıtlı tercihlerin ve kendi yazdığın yazılar korunur.
 
 ## İndir
 
@@ -67,11 +71,14 @@ Depo kökündeki dosyalar ve `update.json` son sürümün kopyasıdır; Windows'
 
 ## Kullanım
 
+1. Örneği aç, **Çalıştır** ya da **Adım**'ı seç. Bir sayı gir ve kararın hangi kola gittiğine bak. Windows'ta F5 çalıştırır, F10 adımlar.
+2. **Şekiller**'den şekil ekle, çift tıklayıp ne yapacağını yaz. Şekilleri sırayla bağla, karar oklarını Evet ve Hayır diye etiketle.
+
 - Şekiller panelinde Döngü, Fonksiyon ve Pencere var; yıldız ile favori seçebilirsin. Şekle çift tıklayıp **Ne yapsın?** menüsünü aç.
 - **Dosya → Test senaryoları** gerçek çıktıyı beklenen sonuçla karşılaştırır.
 - **Görünüm → Sorunları denetle** çalışmayı durduran hataları ve Bitiş'e ulaşmayan ya da hiç ulaşılamayan şekiller için uyarıları listeler.
 - Ekran çıktısında yalnızca `=` işaretinden sonraki `{değişken}` içeren kısım hesaplanır: `Sonuç = {sayi} * 2` → `Sonuç = 14`. İşlem işaretinin önüne `\` yazılırsa hesaplanmaz, olduğu gibi gösterilir: `Tarih = {g}\/{a}\/{y}` → `Tarih = 10/12/2026`, `Tel = {k}\-{n}` → `Tel = 212-5551234`.
-- Tuvali kaydırmak için boş alanda sol tuşla sürükle. Birden fazla şekil seçmek için **Ctrl** ile boş alanda sürükle.
+- Tuvali kaydırmak için boş alanda sol tuşla sürükle. Birden fazla şekil seçmek için **Ctrl** ile boş alanda sürükle. Dışa aktarmadan önce `.akis` biçiminde kaydet.
 - **Dosya → EXE olarak aktar** açık şemayı bağımsız Windows uygulaması olarak kaydeder.
 - **Dosya → Şema aç / içe aktar** `.akis`, `.json`, `.drawio` (draw.io / diagrams.net) ve `.fprg` (Flowgorithm) dosyalarını açar. **Dosya** menüsündeki **JSON**, **draw.io** ve **Flowgorithm (.fprg) olarak aktar** komutları şemayı bu biçimlerde kaydeder.
 - Flowgorithm dosyalarındaki tam sayı (Integer) ve mantıksal (Boolean) değişkenler, diziler, kullanıcı fonksiyonları, `for` / `while` / `do` döngüleri ve `sqrt`, `len`, `Size`, `Sgn`, `Arcsin`, `Arccos`, `Arctan`, `ToFixed` (çıktıda `ToFixed(3, 2)` → `3,00`), `ToInteger` / `ToReal` (metinden sayıya), `Char`, `ToString` gibi hazır fonksiyonlar çalışır. Kendini çağıran (özyinelemeli) fonksiyonlar desteklenmez.
@@ -135,6 +142,14 @@ Linux'ta .NET 10 SDK ile:
 ```bash
 dotnet publish linux/flowchartmakerots-linux.csproj -c Release -r linux-x64 -o dist
 ```
+
+Android için ayrıca Android iş yükü, JDK 21 ve Android SDK gerekir:
+
+```bash
+dotnet publish android/flowchartmakerots-android.csproj -c Release -f net10.0-android -o dist
+```
+
+Windows denetimleri `dotnet run --project tools/checks.csproj -c Release`, Linux arayüz denetimleri `dotnet run --project tools/linux-ui-check/linux-ui-check.csproj -c Release` ile çalışır.
 
 ## Lisans
 

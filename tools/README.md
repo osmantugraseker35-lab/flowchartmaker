@@ -1,4 +1,30 @@
+# Test tools
+
+English · [Türkçe](#test-araçları)
+
+`resize-check.cs` verifies the bounds of narrow and wide shapes and PNG and SVG output.
+`stress-check.cs` saves and reopens 600 shapes and 599 connections, runs them in 600 steps and measures drawing time.
+
+The old audit, probe, shot and snap files are test and screen capture tools of earlier versions. Only the source of the old test tools is in the repository. Get the current app from the download in the main README.
+
+New tests are compiled together with the project sources by choosing the `/main:Akis.ResizeCheck` or `/main:Akis.Stress` entry point.
+
+## Verification tests
+
+On Windows with the .NET 10 SDK run `dotnet run --project tools/checks.csproj` in the repository root. The tests check Flowgorithm and draw.io export, start connections, Turkish logical values and text functions.
+
+The same command runs the editor and execution tests of bug report 5, then the conversion test for four file formats.
+
+- `editor-check.cs` checks arrow deletion, resizing, the drawing area of long labels and an 80-step undo history.
+- `roundtrip-check.cs` generates 1,550 numeric samples with a fixed seed. Together with logical expressions, texts and output patterns it tries 5,247 inputs. The 568 expressions that are invalid on the first run do not enter the conversion comparison. The order and count of valid inputs are verified against a SHA-256 digest recorded before the fix.
+- Each of the 4,679 valid samples is written to `.akis`, `.json`, `.drawio` and `.fprg`, read and run again. At every step the final output must equal that of the first run. Any export, read or re-run error stops the test. This test does not run the external Flowgorithm application.
+- An extra group also compares 646 valid samples with parenthesised expressions and type conversions in four formats. The two groups try 21,300 transfers in total. Odd/even boundary values, `2^53 - 1` and rounding of finite numbers are checked separately.
+
+---
+
 # Test araçları
+
+[English](#test-tools) · Türkçe
 
 resize-check.cs dar ve geniş şekillerin sınırlarını, PNG ve SVG oluşturmayı doğrular.
 stress-check.cs 600 şekil ve 599 bağlantının kaydedilmesini, yeniden açılmasını, 600 adımda çalıştırılmasını ve çizim süresini ölçer.
