@@ -85,12 +85,12 @@ static class ValidationCheck {
         Check(Engine.Problems(display).Any(i=>i.Text==missing+"en"),"Çıktıda eksik değişken");
         Check(!Engine.Problems(Chart.Example()).Any(i=>i.Text.StartsWith(missing)),"Örnek şema");
         first.SelectedItem="ben";
-        Check(apply.Enabled && result=="alan = ben * boy" && edit.Controls["sources"].Text.Contains("ben → "+Lang.T("Elle giriş")),"Elle giriş kaynağı");
+        Check(apply.Enabled && result=="alan = ben * boy" && edit.Controls["sources"].Text.Contains("ben → "+Engine.KindName(Shape.ManualInput)),"Elle giriş kaynağı");
         process.Rule=result;
         Check(Run().Variables["alan"]==24,"ben * boy");
         start.Settings="en=5; boy=3";
         process.Rule="alan = en * boy";
-        Check(Engine.Sources(chart,process)["en"]=="Başlangıç (5)","Başlangıç değeri görünmeli");
+        Check(Engine.Sources(chart,process)["en"]==Engine.KindName(Shape.Start)+" (5)","Başlangıç değeri görünmeli");
         Check(!Engine.Problems(chart).Any(i=>i.Text.StartsWith(missing)),"en ve ben tanımlı");
         var both=Run();
         Check(both.Variables["alan"]==15 && both.Variables["en"]==5 && both.Variables["ben"]==8,"en ve ben birbirine karışmamalı");
