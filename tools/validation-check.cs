@@ -85,7 +85,7 @@ static class ValidationCheck {
         Check(Engine.Problems(display).Any(i=>i.Text==missing+"en"),"Çıktıda eksik değişken");
         Check(!Engine.Problems(Chart.Example()).Any(i=>i.Text.StartsWith(missing)),"Örnek şema");
         first.SelectedItem="ben";
-        Check(apply.Enabled && result=="alan = ben * boy" && edit.Controls["sources"].Text.Contains("ben → Elle giriş"),"Elle giriş kaynağı");
+        Check(apply.Enabled && result=="alan = ben * boy" && edit.Controls["sources"].Text.Contains("ben → "+Lang.T("Elle giriş")),"Elle giriş kaynağı");
         process.Rule=result;
         Check(Run().Variables["alan"]==24,"ben * boy");
         start.Settings="en=5; boy=3";
