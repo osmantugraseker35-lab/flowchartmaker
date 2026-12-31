@@ -391,7 +391,7 @@ class Board:Control {
         base.OnPaint(e);var g=e.Graphics;
         if(ShowGrid){
             float gap=24*Zoom;while(gap<13)gap*=2;
-            using(var brush=new SolidBrush(Color.FromArgb(212,219,217)))
+            using(var brush=new SolidBrush(Theme.Grid))
                 for(float x=ox%gap;x<Width;x+=gap)for(float y=oy%gap;y<Height;y+=gap)g.FillRectangle(brush,x,y,1.5f,1.5f);
         }
         g.TranslateTransform(ox,oy);g.ScaleTransform(Zoom,Zoom);
@@ -403,7 +403,7 @@ class Board:Control {
         if(rubber){
             RectangleF rr=RectangleF.FromLTRB(Math.Min(start.X,last.X),Math.Min(start.Y,last.Y),Math.Max(start.X,last.X),Math.Max(start.Y,last.Y));
             if(rr.Width>0 && rr.Height>0){
-                using(var pen=new Pen(Style.Accent,1){DashStyle=DashStyle.Dash})using(var fill=new SolidBrush(Color.FromArgb(30,18,107,99))){
+                using(var pen=new Pen(Theme.Accent(Theme.Dark),1){DashStyle=DashStyle.Dash})using(var fill=new SolidBrush(Color.FromArgb(30,Theme.Accent(Theme.Dark)))){
                     g.FillRectangle(fill,rr);g.DrawRectangle(pen,rr.X,rr.Y,rr.Width,rr.Height);
                 }
             }
@@ -412,7 +412,7 @@ class Board:Control {
     void DrawHandles(Graphics g){
         if(Sel.Count!=1 || Linking || Erasing)return;
         float s=9/Zoom;
-        foreach(var p in HandlePoints())using(var fill=new SolidBrush(Color.White))using(var pen=new Pen(Style.Accent,1.4f/Zoom)){
+        foreach(var p in HandlePoints())using(var fill=new SolidBrush(Theme.Handle))using(var pen=new Pen(Theme.Accent(Theme.Dark),1.4f/Zoom)){
             g.FillRectangle(fill,p.X-s/2,p.Y-s/2,s,s);g.DrawRectangle(pen,p.X-s/2,p.Y-s/2,s,s);
         }
     }
@@ -420,11 +420,12 @@ class Board:Control {
     public void DrawDoc(Graphics g,bool interactive){
         g.SmoothingMode=SmoothingMode.AntiAlias;
         g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.AntiAlias;
-        using(var ink=new SolidBrush(Style.Ink))using(var fmt=Style.Center())using(var labelFont=Style.Font(13,true)){
+        bool dark=interactive && Theme.Dark;Color accent=Theme.Accent(dark);
+        using(var ink=new SolidBrush(Theme.Ink(dark)))using(var fmt=Style.Center())using(var labelFont=Style.Font(13,true)){
             foreach(var e in Doc.Edges){
                 var pts=RouteFor(e);if(pts==null)continue;
                 bool hot=interactive && (Wire==e || Traversed==e);
-                Color color=e.Stroke!=-1?Color.FromArgb(e.Stroke):(hot?Style.Accent:Color.FromArgb(83,99,110));
+                Color color=e.Stroke!=-1?Theme.Line(Color.FromArgb(e.Stroke),dark):(hot?accent:Theme.Wire(dark));
                 float width=(e.Width>0?e.Width:2)*(hot?1.5f:1);
                 RectangleF labelRect=RectangleF.Empty;
                 if(e.Label.Length>0){var size=g.MeasureString(e.Label,labelFont);labelRect=EdgeLabelBounds(pts,new SizeF(size.Width+10,size.Height+4));}
@@ -444,15 +445,15 @@ class Board:Control {
             }
             foreach(var b in Doc.Boxes){
                 var r=b.Bounds();int k=(int)b.Kind;
-                using(var path=Style.Path(b.Kind,r))using(var fill=new SolidBrush((b.Fill!=-1 || b.WhiteFill)?Color.FromArgb(b.Fill):Style.Fill[k]))
-                using(var outline=new Pen(b.Stroke!=-1?Color.FromArgb(b.Stroke):Style.Line[k],1.6f)){
+                using(var path=Style.Path(b.Kind,r))using(var fill=new SolidBrush(Theme.Fill((b.Fill!=-1 || b.WhiteFill)?Color.FromArgb(b.Fill):Style.Fill[k],dark)))
+                using(var outline=new Pen(Theme.Line(b.Stroke!=-1?Color.FromArgb(b.Stroke):Style.Line[k],dark),1.6f)){
                     g.FillPath(fill,path);g.DrawPath(outline,path);Style.Detail(g,outline,b.Kind,r);
                     if(interactive && b.Breakpoint)using(var stop=new SolidBrush(Color.Firebrick))g.FillEllipse(stop,r.Left-5,r.Top-5,11,11);
                     if(interactive && Fault==b){var ring=r;ring.Inflate(7,7);using(var pen=new Pen(Color.FromArgb(198,52,52),3){DashStyle=DashStyle.Dash})using(var frame=Style.Path(b.Kind,ring))g.DrawPath(pen,frame);}
-                    if(interactive && Active==b){var halo=r;halo.Inflate(5,5);using(var line=new Pen(Color.FromArgb(0,122,96),4))using(var frame=Style.Path(b.Kind,halo))g.DrawPath(line,frame);}
+                    if(interactive && Active==b){var halo=r;halo.Inflate(5,5);using(var line=new Pen(Theme.Running(dark),4))using(var frame=Style.Path(b.Kind,halo))g.DrawPath(line,frame);}
                     if(interactive && Sel.Contains(b)){
                         var sel=r;sel.Inflate(5,5);
-                        if(Sel.Count==1)using(var selPath=Style.Path(b.Kind,sel))using(var pen=new Pen(Style.Accent,2){DashStyle=DashStyle.Dash})g.DrawPath(pen,selPath);
+                        if(Sel.Count==1)using(var selPath=Style.Path(b.Kind,sel))using(var pen=new Pen(accent,2){DashStyle=DashStyle.Dash})g.DrawPath(pen,selPath);
                     }
                 }
                 string caption=b.Kind==Shape.Delay?b.Label+"\n"+Engine.Number(b.DelaySeconds)+Lang.Pick(" sn"," s"):b.Label;
@@ -461,7 +462,7 @@ class Board:Control {
             }
             if(interactive && Sel.Count>1){
                 RectangleF u=Sel[0].Bounds();for(int i=1;i<Sel.Count;i++)u=RectangleF.Union(u,Sel[i].Bounds());
-                u.Inflate(6,6);using(var pen=new Pen(Style.Accent,1.6f){DashStyle=DashStyle.Dash})g.DrawRectangle(pen,u.X,u.Y,u.Width,u.Height);
+                u.Inflate(6,6);using(var pen=new Pen(accent,1.6f){DashStyle=DashStyle.Dash})g.DrawRectangle(pen,u.X,u.Y,u.Width,u.Height);
             }
         }
     }

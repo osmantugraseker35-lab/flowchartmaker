@@ -17,7 +17,7 @@ static class Program {
         var lifetime = new ClassicDesktopStyleApplicationLifetime { Args = args, ShutdownMode = ShutdownMode.OnMainWindowClose };
         Build().SetupWithLifetime(lifetime);
         LangAva.Init();
-        if (Application.Current != null) Application.Current.RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Light;
+        Ui.StartTheme();
         lifetime.MainWindow = new MainWindow(args.Length == 1 ? args[0] : null);
         return lifetime.Start(args);
     }

@@ -63,7 +63,7 @@ static class EditDialog {
             var target = Names(Engine.Sources(board.Doc).Keys, match.Success ? match.Groups["dest"].Value : "sayi");
             var firstTitle = Ui.Caption("İlk sayı veya değişken"); var secondTitle = Ui.Caption("İkinci sayı veya değişken");
             var help = Ui.Caption("", 12, false); var preview = new TextBlock { FontSize = 16, FontWeight = FontWeight.Bold, TextWrapping = TextWrapping.Wrap };
-            var previewBox = new Border { Background = new SolidColorBrush(Color.FromRgb(235, 247, 244)), Padding = new Thickness(9, 8), Margin = new Thickness(0, 8, 0, 0), Child = preview };
+            var previewBox = new Border { Background = Ui.Back(Color.FromRgb(235, 247, 244)), Padding = new Thickness(9, 8), Margin = new Thickness(0, 8, 0, 0), Child = preview };
             var advanced = new CheckBox { Content = "Kendim yazacağım", IsChecked = !match.Success && !string.IsNullOrWhiteSpace(b.Rule) };
             var hint = Ui.Caption(Engine.Help(b.Kind), 12, false);
             var modeTitle = Ui.Caption("Ne yapsın?");
@@ -116,7 +116,7 @@ static class EditDialog {
             var amountCap = Ui.Caption("Kaç?", 14, true, Ui.InkBrush);
             var big = new TextBlock { FontSize = 15, FontWeight = FontWeight.Bold, Foreground = Ui.InkBrush, TextWrapping = TextWrapping.Wrap };
             var small = new TextBlock { FontSize = 12, Foreground = Ui.MutedBrush, TextWrapping = TextWrapping.Wrap };
-            var preview = new Border { Background = new SolidColorBrush(Color.FromRgb(240, 246, 244)), Padding = new Thickness(12, 8), Margin = new Thickness(0, 10, 0, 0), Child = new StackPanel { Children = { big, small } } };
+            var preview = new Border { Background = Ui.Back(Color.FromRgb(240, 246, 244)), Padding = new Thickness(12, 8), Margin = new Thickness(0, 10, 0, 0), Child = new StackPanel { Children = { big, small } } };
             var advanced = new CheckBox { Content = "Kendim yazacağım", IsChecked = !matched && !string.IsNullOrWhiteSpace(b.Rule) };
             var hint = Ui.Caption("", 12, false);
             body.Children.Add(valueCap); body.Children.Add(variable);

@@ -2,7 +2,9 @@
 
 [Türkçe](README.tr.md) · [Downloads](https://github.com/osmantugraseker35-lab/flowchartmaker/releases/latest)
 
-Draw a flowchart, run it step by step and test the output on Windows, Linux or Android. Version 3.4.3 starts in English on a fresh install. Use **Language → Türkçe** to switch to Turkish or **Dil → English** to switch back. The application remembers your choice. Existing preferences and your own labels are preserved.
+Draw a flowchart, run it step by step and test the output on Windows, Linux or Android. Version 3.4.4 starts in English on a fresh install. Use **Language → Türkçe** to switch to Turkish or **Dil → English** to switch back. The application remembers your choice. Existing preferences and your own labels are preserved.
+
+The **Dark theme** / **Light theme** button in the top bar switches the look. The first start follows the system setting and your choice is remembered. Exported pictures and printing stay light.
 
 ## Install
 

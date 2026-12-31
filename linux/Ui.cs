@@ -5,6 +5,8 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Platform;
+using Avalonia.Styling;
 using Avalonia.Threading;
 
 namespace Akis;
@@ -12,12 +14,32 @@ namespace Akis;
 // Small building blocks for the Linux windows: captions, buttons, a dialog shell and message boxes.
 static class Ui {
     public static readonly Color Dark = Color.FromRgb(28, 49, 51), Light = Color.FromRgb(239, 242, 252), Mint = Color.FromRgb(133, 239, 208), Slate = Color.FromRgb(52, 78, 78);
-    public static readonly IBrush InkBrush = new SolidColorBrush(Shapes.C(Style.Ink)), MutedBrush = new SolidColorBrush(Shapes.C(Style.Muted)), ErrorBrush = new SolidColorBrush(Color.FromRgb(178, 34, 34));
+    // One brush for each light colour; switching the theme repaints whatever uses it.
+    static readonly Dictionary<(Color, bool), SolidColorBrush> brushes = new();
+    static SolidColorBrush Brush(Color light, bool text) {
+        if (!brushes.TryGetValue((light, text), out var b)) brushes[(light, text)] = b = new SolidColorBrush(Themed(light, text));
+        return b;
+    }
+    static Color Themed(Color light, bool text) {
+        var c = System.Drawing.Color.FromArgb(light.A, light.R, light.G, light.B);
+        return Shapes.C(text ? Theme.Fore(c) : Theme.Back(c));
+    }
+    public static SolidColorBrush Back(Color light) => Brush(light, false);
+    public static SolidColorBrush Fore(Color light) => Brush(light, true);
+    public static void Recolor() {
+        if (Application.Current != null) Application.Current.RequestedThemeVariant = Theme.Dark ? ThemeVariant.Dark : ThemeVariant.Light;
+        foreach (var ((light, text), b) in brushes) b.Color = Themed(light, text);
+    }
+    public static void StartTheme() {
+        Theme.Load(Application.Current?.PlatformSettings?.GetColorValues().ThemeVariant == PlatformThemeVariant.Dark);
+        Theme.Changed += Recolor; Recolor();
+    }
+    public static readonly IBrush InkBrush = Fore(Shapes.C(Style.Ink)), MutedBrush = Fore(Shapes.C(Style.Muted)), ErrorBrush = Fore(Color.FromRgb(178, 34, 34));
 
     public static TextBlock Caption(string text, double size = 13, bool bold = true, IBrush brush = null) =>
         new() { Text = text, FontSize = size, FontWeight = bold ? FontWeight.Bold : FontWeight.Normal, Foreground = brush ?? MutedBrush, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 3) };
     public static Button Btn(string text, Action click, Color? bg = null, Color? fg = null, string tip = null) {
-        var b = new Button { Content = text, Background = new SolidColorBrush(bg ?? Light), Foreground = new SolidColorBrush(fg ?? Shapes.C(Style.Ink)), Padding = new Thickness(12, 6), Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center, Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand) };
+        var b = new Button { Content = text, Background = Back(bg ?? Light), Foreground = Fore(fg ?? Shapes.C(Style.Ink)), Padding = new Thickness(12, 6), Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center, Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand) };
         if (tip != null) ToolTip.SetTip(b, tip);
         if (click != null) b.Click += (_, _) => click();
         return b;
@@ -100,7 +122,7 @@ class Dlg {
 
     public Task ShowDialog(object owner) {
         if (!Phone) {
-            window = new Window { Title = title, Width = width, Background = Brushes.White, Content = Body, ShowInTaskbar = false, WindowStartupLocation = WindowStartupLocation.CenterOwner };
+            window = new Window { Title = title, Width = width, Background = Ui.Back(Colors.White), Content = Body, ShowInTaskbar = false, WindowStartupLocation = WindowStartupLocation.CenterOwner };
             if (height > 0) { window.Height = height; window.MinWidth = Math.Min(width, 730); window.MinHeight = Math.Min(height, 520); }
             else { window.SizeToContent = SizeToContent.Height; window.MaxHeight = 760; window.CanResize = false; }
             window.Opened += (s, e) => Opened?.Invoke(this, e);
@@ -115,11 +137,11 @@ class Dlg {
             head = new TextBlock { Text = title, FontSize = 17, FontWeight = FontWeight.Bold, Foreground = Ui.InkBrush, Margin = new Thickness(16, 14, 16, 0), TextWrapping = TextWrapping.Wrap };
             var card = new DockPanel();
             DockPanel.SetDock(head, Dock.Top); card.Children.Add(head); card.Children.Add(Body);
-            content = new Border { Background = Brushes.White, CornerRadius = new CornerRadius(10), Child = card, MaxWidth = width, Margin = new Thickness(10),
+            content = new Border { Background = Ui.Back(Colors.White), CornerRadius = new CornerRadius(10), Child = card, MaxWidth = width, Margin = new Thickness(10),
                 HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
                 BoxShadow = new BoxShadows(new BoxShadow { Blur = 18, Color = Color.FromArgb(90, 0, 0, 0) }) };
         }
-        layer = new Border { Background = full ? Brushes.White : new SolidColorBrush(Color.FromArgb(110, 0, 0, 0)), Child = content, Margin = new Thickness(0, 0, 0, keyboard) };
+        layer = new Border { Background = full ? Ui.Back(Colors.White) : new SolidColorBrush(Color.FromArgb(110, 0, 0, 0)), Child = content, Margin = new Thickness(0, 0, 0, keyboard) };
         bodyMargin = Body.Margin;
         Layer.Children.Add(layer);
         open.Add(this); Fit();
@@ -147,8 +169,8 @@ class Glyph : Control {
         var r = new Rect(2, 3, 30, 18);
         if (kind == Shape.Connector) r = new Rect(8, 2, 20, 20);
         if (kind == Shape.Decision) r = new Rect(2, 1, 30, 22);
-        var pen = new Pen(new SolidColorBrush(Shapes.C(Style.Line[(int)kind])), 1.4);
-        g.DrawGeometry(new SolidColorBrush(Shapes.C(Style.Fill[(int)kind])), pen, Shapes.Outline(kind, r));
+        var pen = new Pen(new SolidColorBrush(Shapes.C(Theme.Line(Style.Line[(int)kind], Theme.Dark))), 1.4);
+        g.DrawGeometry(new SolidColorBrush(Shapes.C(Theme.Fill(Style.Fill[(int)kind], Theme.Dark))), pen, Shapes.Outline(kind, r));
         Shapes.Detail(g, pen, kind, r);
     }
 }

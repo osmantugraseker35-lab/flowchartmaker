@@ -6,7 +6,6 @@ using Avalonia;
 using Avalonia.Android;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
-using Avalonia.Styling;
 using Avalonia.Themes.Fluent;
 
 namespace Akis;
@@ -15,10 +14,10 @@ namespace Akis;
 public class App : Avalonia.Application {
     public override void Initialize() {
         Styles.Add(new FluentTheme());
-        RequestedThemeVariant = ThemeVariant.Light;
     }
     public override void OnFrameworkInitializationCompleted() {
         LangAva.Init();
+        Ui.StartTheme();
         if (ApplicationLifetime is IActivityApplicationLifetime activity) activity.MainViewFactory = () => new Shell();
         else if (ApplicationLifetime is ISingleViewApplicationLifetime single) single.MainView = new Shell();
         base.OnFrameworkInitializationCompleted();

@@ -36,6 +36,7 @@ static class LangForms {
             if (c.ContextMenuStrip != null) Attach(c.ContextMenuStrip);
         }
         Translate(c);
+        ThemeForms.Apply(c);
         foreach (Control child in c.Controls) Attach(child);
     }
     static void Translate(Control c) {
@@ -136,6 +137,7 @@ static class LangForms {
         f.CancelButton = (IButtonControl)row.Controls.Cast<Button>().FirstOrDefault(b => b.DialogResult == DialogResult.Cancel)
             ?? (choices.Length == 1 ? row.Controls.Cast<Button>().First() : null);
         f.Controls.Add(grid);
+        Attach(f);
         f.Shown += (_, _) => {
             (f.AcceptButton as Control)?.Focus();
             if (icon == MessageBoxIcon.Warning || icon == MessageBoxIcon.Error) System.Media.SystemSounds.Exclamation.Play();

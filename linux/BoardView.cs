@@ -32,7 +32,7 @@ class BoardView : Control {
     readonly Dictionary<string, Point> dragFrom = new();
     double vGuide = double.NaN, hGuide = double.NaN;
 
-    static readonly Color Accent = Shapes.C(Style.Accent), Ink = Shapes.C(Style.Ink);
+    static Color Accent => Shapes.C(Theme.Accent(Theme.Dark));
 
     public BoardView() {
         Focusable = true; ClipToBounds = true;
@@ -343,10 +343,10 @@ class BoardView : Control {
 
     public override void Render(DrawingContext g) {
         var size = Bounds.Size;
-        g.FillRectangle(new SolidColorBrush(Shapes.C(Style.Canvas)), new Rect(size));
+        g.FillRectangle(Ui.Back(Shapes.C(Style.Canvas)), new Rect(size));
         if (ShowGrid) {
             double gap = 24 * Zoom; while (gap < 13) gap *= 2;
-            var dot = new SolidColorBrush(Color.FromRgb(212, 219, 217));
+            var dot = new SolidColorBrush(Shapes.C(Theme.Grid));
             double sx = ((ox % gap) + gap) % gap, sy = ((oy % gap) + gap) % gap;
             for (double x = sx; x < size.Width; x += gap) for (double y = sy; y < size.Height; y += gap) g.FillRectangle(dot, new Rect(x, y, 1.5, 1.5));
         }
@@ -357,18 +357,21 @@ class BoardView : Control {
             if (!double.IsNaN(hGuide)) g.DrawLine(guide, new Point(-100000, hGuide), new Point(100000, hGuide));
             if (Sel.Count == 1 && !Linking && !Erasing && !ReadOnly) {
                 double s = 9 / Zoom; var pen = new Pen(new SolidColorBrush(Accent), 1.4 / Zoom);
-                foreach (var p in HandlePoints()) g.DrawRectangle(Brushes.White, pen, new Rect(p.X - s / 2, p.Y - s / 2, s, s));
+                var fill = new SolidColorBrush(Shapes.C(Theme.Handle));
+                foreach (var p in HandlePoints()) g.DrawRectangle(fill, pen, new Rect(p.X - s / 2, p.Y - s / 2, s, s));
             }
-            if (rubber && rubberRect.Width > 0) g.DrawRectangle(new SolidColorBrush(Color.FromArgb(30, 18, 107, 99)), new Pen(new SolidColorBrush(Accent), 1 / Zoom, DashStyle.Dash), rubberRect);
+            if (rubber && rubberRect.Width > 0) g.DrawRectangle(new SolidColorBrush(Color.FromArgb(30, Accent.R, Accent.G, Accent.B)), new Pen(new SolidColorBrush(Accent), 1 / Zoom, DashStyle.Dash), rubberRect);
         }
     }
 
     public void DrawDoc(DrawingContext g, bool interactive) {
-        var map = Map(); var ink = new SolidColorBrush(Ink);
+        bool dark = interactive && Theme.Dark;
+        var map = Map(); var ink = new SolidColorBrush(Shapes.C(Theme.Ink(dark)));
+        var accent = Shapes.C(Theme.Accent(dark));
         foreach (var e in Doc.Edges) {
             var pts = Shapes.Route(Doc, e, map); if (pts == null) continue;
             bool hot = interactive && (Wire == e || Traversed == e);
-            var color = e.Stroke != -1 ? Shapes.C(e.Stroke) : hot ? Accent : Color.FromRgb(83, 99, 110);
+            var color = e.Stroke != -1 ? Shapes.C(Theme.Line(System.Drawing.Color.FromArgb(e.Stroke), dark)) : hot ? accent : Shapes.C(Theme.Wire(dark));
             double width = (e.Width > 0 ? e.Width : 2) * (hot ? 1.5 : 1);
             var brush = new SolidColorBrush(color);
             var pen = new Pen(brush, width, e.Dashed ? DashStyle.Dash : null);
@@ -394,20 +397,20 @@ class BoardView : Control {
         foreach (var b in Doc.Boxes) {
             var r = Shapes.R(b.Bounds());
             var path = Shapes.Outline(b.Kind, r);
-            var outline = new Pen(new SolidColorBrush(Shapes.LineOf(b)), 1.6);
-            g.DrawGeometry(new SolidColorBrush(Shapes.FillOf(b)), outline, path);
+            var outline = new Pen(new SolidColorBrush(Shapes.LineOf(b, dark)), 1.6);
+            g.DrawGeometry(new SolidColorBrush(Shapes.FillOf(b, dark)), outline, path);
             Shapes.Detail(g, outline, b.Kind, r);
             if (interactive && b.Breakpoint) g.DrawEllipse(Brushes.Firebrick, null, new Rect(r.Left - 5, r.Top - 5, 11, 11));
             if (interactive && Fault == b) g.DrawGeometry(null, new Pen(new SolidColorBrush(Color.FromRgb(198, 52, 52)), 3, DashStyle.Dash), Shapes.Outline(b.Kind, r.Inflate(7)));
-            if (interactive && Active == b) g.DrawGeometry(null, new Pen(new SolidColorBrush(Color.FromRgb(0, 122, 96)), 4), Shapes.Outline(b.Kind, r.Inflate(5)));
-            if (interactive && Sel.Count == 1 && Sel[0] == b) g.DrawGeometry(null, new Pen(new SolidColorBrush(Accent), 2, DashStyle.Dash), Shapes.Outline(b.Kind, r.Inflate(5)));
+            if (interactive && Active == b) g.DrawGeometry(null, new Pen(new SolidColorBrush(Shapes.C(Theme.Running(dark))), 4), Shapes.Outline(b.Kind, r.Inflate(5)));
+            if (interactive && Sel.Count == 1 && Sel[0] == b) g.DrawGeometry(null, new Pen(new SolidColorBrush(accent), 2, DashStyle.Dash), Shapes.Outline(b.Kind, r.Inflate(5)));
             var area = Shapes.R(Style.TextRect(b.Kind, b.Bounds()));
             var text = Shapes.Fit(Shapes.Caption(b), b, area, ink);
             using (g.PushClip(r)) Shapes.DrawCentered(g, text, area);
         }
         if (interactive && Sel.Count > 1) {
             var u = Shapes.R(Sel[0].Bounds()); for (int i = 1; i < Sel.Count; i++) u = u.Union(Shapes.R(Sel[i].Bounds()));
-            g.DrawRectangle(null, new Pen(new SolidColorBrush(Accent), 1.6, DashStyle.Dash), u.Inflate(6));
+            g.DrawRectangle(null, new Pen(new SolidColorBrush(accent), 1.6, DashStyle.Dash), u.Inflate(6));
         }
     }
 

@@ -9,8 +9,8 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <NoWarn>CS8632;CS0649</NoWarn>
     <ApplicationId>com.osmantugraseker.flowchartmakerots</ApplicationId>
-    <ApplicationVersion>343</ApplicationVersion>
-    <ApplicationDisplayVersion>3.4.3</ApplicationDisplayVersion>
+    <ApplicationVersion>344</ApplicationVersion>
+    <ApplicationDisplayVersion>3.4.4</ApplicationDisplayVersion>
     <AndroidPackageFormat>apk</AndroidPackageFormat>
     <RuntimeIdentifiers>android-arm64;android-arm;android-x64</RuntimeIdentifiers>
     <AvaloniaTelemetryOptOut>true</AvaloniaTelemetryOptOut>
@@ -18,7 +18,7 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- the chart model, the runner engine and the file formats: shared with Windows and Linux -->
-    <Compile Include="../Model.cs;../Engine.cs;../VariableChecks.cs;../Formats.cs;../Layout.cs;../LessonExamples.cs;../Lang.cs" />
+    <Compile Include="../Model.cs;../Engine.cs;../VariableChecks.cs;../Formats.cs;../Layout.cs;../LessonExamples.cs;../Lang.cs;../Theme.cs" />
     <!-- the Avalonia interface: shared with Linux -->
     <Compile Include="../linux/BoardView.cs;../linux/Shapes.cs;../linux/Ui.cs;../linux/EditDialog.cs;../linux/RunWindow.cs;../linux/Editor.cs;../linux/LangAva.cs" />
     <Compile Include="*.cs" />

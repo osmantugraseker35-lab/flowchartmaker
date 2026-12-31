@@ -2,7 +2,9 @@
 
 [English](README.md) · [Güncel indirmeler](https://github.com/osmantugraseker35-lab/flowchartmaker/releases/latest)
 
-3.4.3 sürümünde ilk açılış dili İngilizce. Türkçe için **Language → Türkçe** seç. Kayıtlı tercihlerin korunur. Aşağıdaki sabit dosya bağlantıları 3.4.2 sürümüne aittir.
+3.4.3 sürümünde ilk açılış dili İngilizce. Türkçe için **Language → Türkçe** seç. Kayıtlı tercihlerin korunur.
+
+3.4.4 ile üst çubuğa **Koyu tema** / **Açık tema** düğmesi geldi. İlk açılışta sistem ayarı kullanılır, seçimin saklanır. Dışa aktarılan resimler ve yazdırma açık renkli kalır. Aşağıdaki sabit dosya bağlantıları 3.4.2 sürümüne aittir.
 
 Windows, Linux ve Android için Türkçe akış şeması düzenleyicisi. Akış çiz, adım adım çalıştır ve sonucu test et.
 

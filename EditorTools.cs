@@ -49,7 +49,7 @@ partial class Editor {
             valueChanged?.Invoke(writing?"":type.Text.Trim());
             if(!writing)formula.Text=variable.Text.Trim();
             ok.Enabled=writing || Engine.ValidInputTarget(name);
-            hint.ForeColor=ok.Enabled?Style.Muted:Color.Firebrick;
+            hint.ForeColor=Theme.Fore(ok.Enabled?Style.Muted:Color.Firebrick);
             hint.Text=writing?Engine.Help(Shape.Display):!ok.Enabled?(name.Length>0 && char.IsDigit(name[0])?"Ad harfle başlamalı. Örnek: a"+name:"Geçerli bir değişken adı yaz. Örnek: boy"):
                 type.Text.Trim().Length>0?"“"+name+"” değişkenine “"+type.Text.Trim()+"” yazılacak.":
                 "Girdi “"+name+"” değişkenine kaydedilecek. Listeden seç veya yeni bir ad yaz.";
@@ -140,7 +140,7 @@ partial class Editor {
                 .Where(v=>NamePattern.IsMatch(v) && !Engine.Constant(v))
                 .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
             string missing=operands.FirstOrDefault(v=>!sources.ContainsKey(v));
-            help.ForeColor=missing==null?Style.Muted:Color.Firebrick;
+            help.ForeColor=Theme.Fore(missing==null?Style.Muted:Color.Firebrick);
             help.Text=missing!=null?"“"+missing+"” için başka bir şekilde tanım bulunamadı.":
                 operands.Length==0?"Listeden seç veya yeni bir değişken adı yaz.":
                 string.Join("    •    ",operands.Select(v=>v+" → "+sources[v]));
@@ -150,7 +150,7 @@ partial class Editor {
                 _=>a+" "+"+-*/"[index-1]+" "+b
             };
             ok.Enabled=manual || error=="";
-            preview.ForeColor=error==""?Style.Ink:Color.Firebrick;
+            preview.ForeColor=Theme.Fore(error==""?Style.Ink:Color.Firebrick);
             string rule=manual?formula.Text.Trim():dest+" = "+expr;
             preview.Text=error==""?rule:error;
             if(!ok.Enabled)return;

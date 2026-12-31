@@ -38,7 +38,7 @@ class RunView : DockPanel {
     public const string Title = "flowchartmakerots  ·  Şemayı çalıştır";
     public RunView(Chart chart, bool auto, bool demonstration, bool standalone = false) {
         model = chart; automatic = auto; demo = demonstration;
-        Background = Brushes.White;
+        Background = Ui.Back(Colors.White);
         play = Ui.Btn("Duraklat", Toggle, Color.FromRgb(177, 238, 207), Ui.Dark);
         step = Ui.Btn("Sonraki adım", () => { automatic = false; if (IsDelay) { waiting = true; RefreshPanel(); } else Advance(null); }, Ui.Slate, Colors.White);
         var bar = new StackPanel { Orientation = Orientation.Horizontal, Background = new SolidColorBrush(Ui.Dark), Height = 54 };
@@ -48,6 +48,10 @@ class RunView : DockPanel {
         bar.Children.Add(Ui.Btn(standalone ? "Çıkış" : "Düzenleyiciye dön", Close, Ui.Slate, Colors.White));
         if (!Dlg.Phone) bar.Children.Add(new TextBlock { Text = "Adım (ms)", Foreground = Brushes.White, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0) });
         speed.VerticalAlignment = VerticalAlignment.Center; bar.Children.Add(speed);
+        var theme = Ui.Btn(Theme.ButtonText, Theme.Toggle, Ui.Slate, Colors.White); theme.Margin = new Thickness(10, 0, 0, 0); bar.Children.Add(theme);
+        Action recolor = () => { theme.Content = Theme.ButtonText; canvas.InvalidateVisual(); };
+        AttachedToVisualTree += (_, _) => { Theme.Changed += recolor; recolor(); };
+        DetachedFromVisualTree += (_, _) => Theme.Changed -= recolor;
         speed.ValueChanged += (_, _) => { if (!failed && engine != null && !IsDelay) clock.Interval = TimeSpan.FromMilliseconds((double)(speed.Value ?? 780)); };
 
         heading = Text(13, true); heading.Text = "GÜNCEL ADIM";
@@ -56,9 +60,9 @@ class RunView : DockPanel {
         input.Margin = new Thickness(0, 0, 7, 0);
         inputs = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6), Children = { input, send } };
         input.KeyDown += (_, e) => { if (e.Key == Key.Enter) { e.Handled = true; Submit(); } };
-        output = Text(19, true); output.Tag = LangAva.Raw; output.Foreground = new SolidColorBrush(Shapes.C(Style.Accent));
+        output = Text(19, true); output.Tag = LangAva.Raw; output.Foreground = Ui.Fore(Shapes.C(Style.Accent));
         variables = Text(14, false); variables.Tag = LangAva.Raw;
-        trace = new TextBox { IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, FontSize = 13, Background = new SolidColorBrush(Color.FromRgb(246, 248, 246)), MinHeight = 140 };
+        trace = new TextBox { IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, FontSize = 13, Background = Ui.Back(Color.FromRgb(246, 248, 246)), MinHeight = 140 };
         var side = new DockPanel { Width = 290, Margin = new Thickness(13, 12) };
         var top = new StackPanel { Children = { heading, status, inputs, Ui.Caption("EKRAN ÇIKTISI", 13, true, Ui.InkBrush), output, Ui.Caption("DEĞİŞKENLER", 13, true, Ui.InkBrush), variables, Ui.Caption("ÇALIŞMA GÜNLÜĞÜ", 13, true, Ui.InkBrush) } };
         Control panel = side;
@@ -112,7 +116,7 @@ class RunView : DockPanel {
     void Fail(Exception ex) {
         clock.Stop(); failed = true; play.IsEnabled = step.IsEnabled = false; inputs.IsVisible = false;
         Fault = engine?.Current; canvas.Fault = Fault;
-        status.Foreground = new SolidColorBrush(Color.FromRgb(198, 52, 52));
+        status.Foreground = Ui.Fore(Color.FromRgb(198, 52, 52));
         status.Text = Lang.T("Hata · ") + Engine.Name(Fault);
         Log(Lang.T("HATA: ") + Lang.T(ex.Message));
         canvas.InvalidateVisual();
@@ -177,6 +181,6 @@ class RunWindow : Window {
     public RunWindow(Chart chart, bool auto, bool demonstration, bool standalone = false) {
         View = new RunView(chart, auto, demonstration, standalone) { Closer = Close };
         Title = RunView.Title; Width = 1010; Height = 670; MinWidth = 730; MinHeight = 520;
-        WindowStartupLocation = WindowStartupLocation.CenterOwner; Background = Brushes.White; Content = View;
+        WindowStartupLocation = WindowStartupLocation.CenterOwner; Background = Ui.Back(Colors.White); Content = View;
     }
 }

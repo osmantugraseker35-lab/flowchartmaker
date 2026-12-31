@@ -11,7 +11,7 @@ using System.Reflection;
 [assembly:AssemblyTitle("flowchartmakerots")]
 [assembly:AssemblyProduct("flowchartmakerots")]
 [assembly:AssemblyDescription("Türkçe akış şeması düzenleyicisi")]
-[assembly:AssemblyVersion("3.4.3.0")]
+[assembly:AssemblyVersion("3.4.4.0")]
 [assembly:System.Runtime.Versioning.SupportedOSPlatform("windows6.1")]
 
 namespace Akis {
@@ -45,7 +45,7 @@ partial class Editor:Form {
             SizeF s=Style.Size(shape);
             float k=Math.Min(30f/s.Width,17f/s.Height),w=s.Width*k,h=s.Height*k;
             var r=new RectangleF((38-w)/2,(26-h)/2,w,h);
-            using(var p=Style.Path(shape,r))using(var fill=new SolidBrush(Style.Fill[(int)shape]))using(var pen=new Pen(Style.Line[(int)shape],1.4f)){
+            using(var p=Style.Path(shape,r))using(var fill=new SolidBrush(Theme.Fill(Style.Fill[(int)shape],Theme.Dark)))using(var pen=new Pen(Theme.Line(Style.Line[(int)shape],Theme.Dark),1.4f)){
                 g.FillPath(fill,p);g.DrawPath(pen,p);Style.Detail(g,pen,shape,r);
             }
         }
@@ -64,7 +64,7 @@ partial class Editor:Form {
         var top=new Panel{Dock=DockStyle.Top,Height=68,BackColor=Dark};
         var brand=Caption("flowchartmakerots",21,true,Color.White);Put(top,brand,17,6,245,28);
         Put(top,Caption("Made by Osman Tuğra Şeker",12,false,Color.FromArgb(205,224,220)),18,34,244,18);
-        var files=new FlowLayoutPanel{Dock=DockStyle.Right,Width=690,Padding=new Padding(0,14,0,0),WrapContents=false};
+        var files=new FlowLayoutPanel{Dock=DockStyle.Right,Width=788,Padding=new Padding(0,14,0,0),WrapContents=false};
         var update=ButtonFor("Güncellemeleri kontrol et",delegate{},188,Color.FromArgb(52,78,78),Color.White,"GitHub üzerinden yeni sürüm ara");
         update.Click+=async (s,e)=>await CheckUpdates(update);
         // interface language: Türkçe or English, kept for the next start
@@ -76,6 +76,8 @@ partial class Editor:Form {
         var language=ButtonFor("Dil ▾",delegate{},96,Color.FromArgb(52,78,78),Color.White,"Arayüz dili");
         language.Click+=(s,e)=>languages.Show(language,new Point(0,language.Height));
         files.Controls.Add(language);
+        var theme=ButtonFor(Theme.ButtonText,Theme.Toggle,92,Color.FromArgb(52,78,78),Color.White,"Açık ya da koyu görünüm");
+        files.Controls.Add(theme);
         files.Controls.Add(update);
         files.Controls.Add(ButtonFor("▶  Çalıştır",()=>RunChart(true,false),95,Color.FromArgb(133,239,208),Dark,"Şemayı çalıştır (F5)"));
         files.Controls.Add(ButtonFor("Adım adım",()=>RunChart(false,false),92,Color.FromArgb(52,78,78),Color.White,"Birer adım ilerle (F10)"));
@@ -117,6 +119,7 @@ partial class Editor:Form {
         string favoritesPath=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"flowchartmakerots","favorites.txt");
         try { if(File.Exists(favoritesPath)) foreach(string name in File.ReadAllLines(favoritesPath)){Shape kind;if(Enum.TryParse<Shape>(name,out kind) && palette.Contains(kind) && !favorites.Contains(kind))favorites.Add(kind);} } catch(IOException){} catch(UnauthorizedAccessException){}
         var rows=new Dictionary<Shape,Panel>();
+        var shapeButtons=new Dictionary<Shape,Button>();
         var stars=new Dictionary<Shape,Button>();
         Action arrange=delegate {
             int scrollY=-side.AutoScrollPosition.Y;
@@ -125,7 +128,7 @@ partial class Editor:Form {
             foreach(Shape kind in favorites.Concat(palette.Where(k=>!favorites.Contains(k)))){
                 rows[kind].Top=48+row++*48;
                 stars[kind].Text=favorites.Contains(kind)?"★":"☆";
-                stars[kind].ForeColor=favorites.Contains(kind)?Color.FromArgb(190,125,0):Style.Muted;
+                stars[kind].ForeColor=Theme.Fore(favorites.Contains(kind)?Color.FromArgb(190,125,0):Style.Muted);
             }
             side.AutoScrollMinSize=new Size(0,48+palette.Length*48+8);
             side.AutoScrollPosition=new Point(0,scrollY);
@@ -144,7 +147,7 @@ partial class Editor:Form {
                 arrange();
             };
             Put(row,button,0,0,148,45);Put(row,star,149,0,34,45);
-            Put(side,row,15,48,183,45);rows[kind]=row;stars[kind]=star;
+            Put(side,row,15,48,183,45);shapeButtons[kind]=button;rows[kind]=row;stars[kind]=star;
         }
         arrange();
         Put(links,Caption("Bağlantılar",16,true,Style.Ink),16,4,180,24);
@@ -241,9 +244,13 @@ partial class Editor:Form {
         DragEnter+=(s,e)=>{if(e.Data.GetDataPresent(DataFormats.FileDrop))e.Effect=DragDropEffects.Copy;};
         DragDrop+=(s,e)=>{var dropped=(string[])e.Data.GetData(DataFormats.FileDrop);if(dropped!=null && dropped.Length>0)OpenFile(dropped[0]);};
         title.Tag=LangForms.Raw; // the file name, not a text to translate
+        ThemeForms.Menus();
         LangForms.Attach(this);LangForms.Attach(menu);LangForms.Attach(alignMenu);LangForms.Attach(viewMenu);LangForms.Attach(languages);
         Action relabel=()=>{board.Doc.Relabel(Lang.English); // the example texts and the Evet / Hayır arrows, in the new language
         LangForms.Refresh();RefreshState();board.Invalidate();};Lang.Changed+=relabel;FormClosed+=(s,e)=>Lang.Changed-=relabel;
+        Action recolor=()=>{ThemeForms.Menus();theme.Text=Theme.ButtonText;LangForms.Refresh();arrange();RefreshState();
+        foreach(var pair in shapeButtons){var old=pair.Value.Image;pair.Value.Image=Glyph(pair.Key);old.Dispose();}
+        board.Invalidate();};Theme.Changed+=recolor;FormClosed+=(s,e)=>Theme.Changed-=recolor;
         RefreshState();
     }
 
@@ -311,8 +318,8 @@ partial class Editor:Form {
         // Style panel appears only when there is something to style, so the
         // canvas keeps the full width while drawing.
         exportExe.Enabled=exportPng.Enabled=exportSvg.Enabled=exportJson.Enabled=exportDrawio.Enabled=exportFprg.Enabled=board.Doc.Boxes.Count>0;
-        connect.BackColor=board.Linking?Style.Accent:Light;connect.ForeColor=board.Linking?Color.White:Style.Ink;
-        erase.BackColor=board.Erasing?Style.Accent:Light;erase.ForeColor=board.Erasing?Color.White:Style.Ink;
+        connect.BackColor=board.Linking?Style.Accent:Theme.Back(Light);connect.ForeColor=board.Linking?Color.White:Theme.Fore(Style.Ink);
+        erase.BackColor=board.Erasing?Style.Accent:Theme.Back(Light);erase.ForeColor=board.Erasing?Color.White:Theme.Fore(Style.Ink);
         guide.Text=board.Erasing?"Silmek istediğin oka veya şekle tıkla.    Esc · İptal":
             board.Linking?(board.Source==null?"Okun başlayacağı şekle tıkla.    Esc  ·  İptal":"Okun gideceği şekle tıkla.    Esc  ·  İptal"):
             board.Sel.Count>1?board.Sel.Count+" şekil seçili. Sürükleyerek birlikte taşı.":
@@ -679,8 +686,13 @@ static class Program{
     static void ReadExactly(Stream s,byte[] buffer){
         int done=0;while(done<buffer.Length){int n=s.Read(buffer,done,buffer.Length-done);if(n<=0)throw new InvalidDataException("Gömülü şema okunamadı.");done+=n;}
     }
+    static bool SystemDark(){
+        try{return Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize","AppsUseLightTheme",1) is int light && light==0;}
+        catch(System.Security.SecurityException){return false;}catch(IOException){return false;}
+    }
     [STAThread] static void Main(string[] args){
         Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
+        Theme.Load(SystemDark());
         try{
             Chart chart;
             using(var self=File.OpenRead(Application.ExecutablePath))chart=ReadEmbedded(self);

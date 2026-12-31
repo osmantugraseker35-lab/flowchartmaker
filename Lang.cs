@@ -71,6 +71,7 @@ static class Lang {
         ["Flowgorithm (.fprg) olarak aktar…"] = "Export as Flowgorithm (.fprg)…", ["Yazdır…   Ctrl+P"] = "Print…   Ctrl+P", ["Çıkış"] = "Exit",
         ["Dosya ▾"] = "File ▾", ["Dosya işlemleri"] = "File actions", ["Kaydet"] = "Save", ["Şemayı kaydet (Ctrl+S)"] = "Save the chart (Ctrl+S)",
         ["Dil ▾"] = "Language ▾", ["Arayüz dili"] = "Interface language",
+        ["Koyu tema"] = "Dark theme", ["Açık tema"] = "Light theme", ["Açık ya da koyu görünüm"] = "Light or dark look",
         ["Şekiller"] = "Shapes", ["Şemaya ekle"] = "Add to the chart", ["Favorilere ekle veya çıkar"] = "Add to or remove from favorites",
         ["Bağlantılar"] = "Connections", ["Okla bağla"] = "Connect", ["Ok sil"] = "Delete arrow",
         ["İlk şekle, sonra hedef şekle tıkla (B)"] = "Click the first shape, then the target shape (B)", ["Silmek istediğin oka veya şekle tıkla"] = "Click the arrow or shape to delete",

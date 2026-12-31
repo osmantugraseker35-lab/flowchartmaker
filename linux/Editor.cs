@@ -37,7 +37,7 @@ class Editor : DockPanel {
     }
 
     public Editor(string initial = null) {
-        Background = Brushes.White;
+        Background = Ui.Back(Colors.White);
 
         // top bar
         bool phone = Dlg.Phone; // a phone screen is small: lower bars, one name per shape
@@ -66,8 +66,10 @@ class Editor : DockPanel {
         languages.Items.Add(turkish); languages.Items.Add(english);
         languages.Opening += (_, _) => { turkish.IsChecked = !Lang.English; english.IsChecked = Lang.English; };
         var language = Ui.Btn("Dil ▾", null, Ui.Slate, Colors.White, "Arayüz dili"); language.Flyout = languages;
+        var theme = Ui.Btn(Theme.ButtonText, Theme.Toggle, Ui.Slate, Colors.White, "Açık ya da koyu görünüm");
         var files = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 12, 0), Children = {
             language,
+            theme,
             Ui.Btn("▶  Çalıştır", () => _ = RunChart(true, false), Ui.Mint, Ui.Dark, "Şemayı çalıştır (F5)"),
             Ui.Btn("Adım adım", () => _ = RunChart(false, false), Ui.Slate, Colors.White, "Birer adım ilerle (F10)"),
             fileButton,
@@ -75,19 +77,21 @@ class Editor : DockPanel {
         DockPanel.SetDock(files, Dock.Right); top.Children.Add(files); top.Children.Add(brand);
 
         // bottom status line
-        var bottom = new DockPanel { Height = 34, IsVisible = !phone, Background = new SolidColorBrush(Color.FromRgb(234, 238, 250)) };
+        var bottom = new DockPanel { Height = 34, IsVisible = !phone, Background = Ui.Back(Color.FromRgb(234, 238, 250)) };
         guide = new TextBlock { Tag = LangAva.Raw, FontSize = 12, Foreground = Ui.MutedBrush, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 0) };
         counts = new TextBlock { FontSize = 12, FontWeight = FontWeight.Bold, Foreground = Ui.MutedBrush, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 0) };
         DockPanel.SetDock(counts, Dock.Right); bottom.Children.Add(counts); bottom.Children.Add(guide);
 
         // left rail: shapes and arrow tools
-        var railBrush = new SolidColorBrush(Color.FromRgb(248, 249, 255));
+        var railBrush = Ui.Back(Color.FromRgb(248, 249, 255));
         var shapes = new StackPanel { Margin = new Thickness(14, 10, 14, 10), Spacing = 4 };
         shapes.Children.Add(new TextBlock { Text = "Şekiller", FontSize = 16, FontWeight = FontWeight.Bold, Foreground = Ui.InkBrush, Margin = new Thickness(2, 0, 0, 6) });
+        var glyphs = new List<Glyph>();
         foreach (var k in Palette) {
             var kind = k;
-            var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { new Glyph(kind), new TextBlock { Text = phone ? Style.Names[(int)kind] : Style.Bilingual(kind), FontSize = 12, VerticalAlignment = VerticalAlignment.Center } } };
-            var b = new Button { Content = content, Background = new SolidColorBrush(Ui.Light), Foreground = Ui.InkBrush, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left, Padding = new Thickness(6, 4) };
+            var glyph = new Glyph(kind); glyphs.Add(glyph);
+            var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { glyph, new TextBlock { Text = phone ? Style.Names[(int)kind] : Style.Bilingual(kind), FontSize = 12, VerticalAlignment = VerticalAlignment.Center } } };
+            var b = new Button { Content = content, Background = Ui.Back(Ui.Light), Foreground = Ui.InkBrush, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left, Padding = new Thickness(6, 4) };
             ToolTip.SetTip(b, "Şemaya ekle");
             b.Click += async (_, _) => { Board.Add(kind); Board.Focus(); await Edit(); };
             shapes.Children.Add(b);
@@ -128,7 +132,7 @@ class Editor : DockPanel {
         var viewButton = Ui.Btn("Görünüm ▾", null, null, null, "Izgara, ok biçimi, denetim"); viewButton.Flyout = viewMenu;
         var rightTools = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 8, 0), Children = { alignButton, viewButton } };
         title = new TextBlock { Tag = LangAva.Raw, FontSize = 16, FontWeight = FontWeight.Bold, Foreground = Ui.InkBrush, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0), TextTrimming = TextTrimming.CharacterEllipsis };
-        var tools = new DockPanel { Height = phone ? 44 : 54, Background = Brushes.White };
+        var tools = new DockPanel { Height = phone ? 44 : 54, Background = Ui.Back(Colors.White) };
         DockPanel.SetDock(leftTools, Dock.Left); DockPanel.SetDock(rightTools, Dock.Right);
         tools.Children.Add(leftTools); tools.Children.Add(rightTools); tools.Children.Add(title);
 
@@ -164,7 +168,7 @@ class Editor : DockPanel {
         };
         Board.ContextMenu = context;
 
-        var body = new DockPanel { Background = new SolidColorBrush(Color.FromRgb(216, 224, 244)) };
+        var body = new DockPanel { Background = Ui.Back(Color.FromRgb(216, 224, 244)) };
         DockPanel.SetDock(tools, Dock.Top); body.Children.Add(tools); body.Children.Add(new Border { Margin = new Thickness(1, 1, 0, 0), Child = Board });
         DockPanel.SetDock(top, Dock.Top); DockPanel.SetDock(bottom, Dock.Bottom); DockPanel.SetDock(rail, Dock.Left);
         Children.Add(top); Children.Add(bottom); Children.Add(rail); Children.Add(body);
@@ -188,6 +192,10 @@ class Editor : DockPanel {
         Action relabel = () => { Board.Doc.Relabel(Lang.English); RefreshState(); Board.InvalidateVisual(); }; Lang.Changed += relabel; bool listening = true;
         Loaded += (_, _) => { if (!listening) { Lang.Changed += relabel; listening = true; } };
         Unloaded += (_, _) => { if (listening) { Lang.Changed -= relabel; listening = false; } };
+        Action recolor = () => { theme.Content = Theme.ButtonText; foreach (var g in glyphs) g.InvalidateVisual(); RefreshState(); Board.InvalidateVisual(); };
+        bool colouring = false;
+        Loaded += (_, _) => { if (!colouring) { Theme.Changed += recolor; colouring = true; recolor(); } };
+        Unloaded += (_, _) => { if (colouring) { Theme.Changed -= recolor; colouring = false; } };
         RefreshState();
     }
 
@@ -251,8 +259,8 @@ class Editor : DockPanel {
         counts.Text = Board.Doc.Boxes.Count + " şekil   ·   " + Board.Doc.Edges.Count + " ok";
         zoom.Text = "%" + Math.Round(Board.Zoom * 100);
         undoButton.IsEnabled = Board.CanUndo; redoButton.IsEnabled = Board.CanRedo;
-        connect.Background = new SolidColorBrush(Board.Linking ? Ui.Mint : Ui.Light);
-        erase.Background = new SolidColorBrush(Board.Erasing ? Color.FromRgb(255, 214, 214) : Ui.Light);
+        connect.Background = Ui.Back(Board.Linking ? Ui.Mint : Ui.Light); connect.Foreground = Board.Linking ? Ui.Fore(Ui.Dark) : Ui.InkBrush;
+        erase.Background = Ui.Back(Board.Erasing ? Color.FromRgb(255, 214, 214) : Ui.Light);
         guide.Text = Board.Selected != null && !Board.Linking && !Board.Erasing && Board.Sel.Count == 1 ? Engine.Name(Board.Selected) + Lang.T(" · çift tıkla ya da F2 ile düzenle · sağ tık: renk ve diğerleri") : Lang.T(Board.Linking ? (Board.Source == null ? "Okun başlayacağı şekle tıkla. Vazgeçmek için Esc." : "Şimdi okun gideceği şekle tıkla.")
             : Board.Erasing ? "Silmek istediğin oka veya şekle tıkla. Bitirmek için Esc."
             : Board.Sel.Count > 1 ? Board.Sel.Count + " şekil seçili. Sürükle, hizala ya da Delete ile sil."
