@@ -2,3 +2,5 @@
 [Oo]bj/
 /dist/
 *.exe
+*.apk
+*.tar.gz
