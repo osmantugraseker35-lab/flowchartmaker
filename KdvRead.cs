@@ -10,9 +10,12 @@ namespace Akis;
 
 static partial class Kdv {
     const int MaxBytes = 200000, MaxLines = 3000, MaxTokens = 300, MaxBlocks = 15, MaxElif = 50, MaxShapes = 600, MaxParens = 24;
+    // one expression as the runner gets it, the text of one shape and the variables of a program
+    const int MaxNodes = 600, MaxRule = 2000, MaxNames = 200;
 
     static InvalidDataException Fail(int line, string tr, string en) =>
         new InvalidDataException(Lang.Pick("Satır " + line + ": " + tr, "Line " + line + ": " + en));
+    static InvalidDataException TooBig(int line) => Fail(line, "ifade çok büyük.", "the expression is too large.");
     static InvalidDataException Unsupported(int line, string what) =>
         Fail(line, what + " desteklenmiyor.", what + " is not supported.");
 
@@ -200,6 +203,7 @@ static partial class Kdv {
         public int No;
         public string Name, Op, Mode, Text;   // Text: comment, prompt or print's end
         public Ex E, Stop, Step;
+        public bool Seen;               // for: the variable is read outside the loop
         public List<Ex> Parts;          // print
         public List<St> Body = new List<St>(), Else = new List<St>();
     }
@@ -393,6 +397,8 @@ static partial class Kdv {
             if (++depth > 40) throw Fail(no, "ifade çok derin.", "the expression is nested too deeply.");
             var e = Junction("or");
             if (Is("if")) throw Unsupported(no, Lang.Pick("tek satırlık if/else ifadesi", "a conditional expression"));
+            // a < b < c uses b twice, so chains inside chains double with every level
+            if (e.Size > MaxNodes) throw TooBig(no);
             depth--;
             return e;
         }
@@ -464,7 +470,7 @@ static partial class Kdv {
                 parts.RemoveAll(p => p.Op == "str" && p.Text.Length == 0);
                 if (parts.Count == 0) e = new Ex("str", "");
                 else if (parts.Count == 1) e = parts[0];
-                else { e = new Ex("join"); e.A.AddRange(parts); }
+                else { e = new Ex("join"); e.AddRange(parts); }
             } else if (t.Text == "(" && t.Kind == 'o') {
                 e = Expression();
                 if (Is(",")) throw Unsupported(no, Lang.Pick("demet (tuple)", "a tuple"));
@@ -524,14 +530,16 @@ static partial class Kdv {
 
         public string Name(string python) {
             if (Names.TryGetValue(python, out var n)) return n;
+            if (Names.Count >= MaxNames) throw Fail(no, "çok fazla değişken var.", "there are too many variables.");
             return Names[python] = SafeName(python, s => Engine.ReadBoolean(s, out _) || s.Equals("pi", StringComparison.OrdinalIgnoreCase) || s.Equals("xor", StringComparison.OrdinalIgnoreCase), used);
         }
 
         public void Infer(List<St> program) {
             var all = new List<St>();
             Collect(program, all);
-            for (int pass = 0; pass < 20; pass++) {
-                bool changed = false;
+            // types only grow, so this ends
+            for (bool changed = true; changed;) {
+                changed = false;
                 foreach (var s in all) {
                     T t = s.Kind == "input" ? (s.Mode == "integer" ? T.Int : s.Mode == "" ? T.Float : s.Mode == "text" ? T.Str : T.Int | T.Float)
                         : s.Kind == "for" ? T.Int
@@ -542,7 +550,6 @@ static partial class Kdv {
                     if ((old | t).HasFlag(T.Str) && (old | t) != T.Str)
                         throw Fail(s.No, "'" + s.Name + "' hem metin hem sayı tutuyor; bu desteklenmiyor.", "'" + s.Name + "' holds both text and numbers, which is not supported.");
                 }
-                if (!changed) break;
             }
         }
         static void Collect(List<St> list, List<St> all) {
@@ -582,7 +589,13 @@ static partial class Kdv {
 
         // The same value written with the runner's operators.
         public Ex Value(Ex e, int line) { no = line; return Value(e); }
+        // % writes its right side three times: checked at every level, before the next one copies it again
         Ex Value(Ex e) {
+            var result = Rewrite(e);
+            if (result.Size > MaxNodes) throw TooBig(no);
+            return result;
+        }
+        Ex Rewrite(Ex e) {
             switch (e.Op) {
                 case "num": case "str": return e;
                 case "bool": return new Ex("var", e.Text == "True" ? "true" : "false");
@@ -627,13 +640,13 @@ static partial class Kdv {
         }
         static bool NotNegative(Ex e) => e.Op == "num";
         void Join(Ex join, Ex part) {
-            if (part.Op == "str") { join.A.Add(part); return; }
+            if (part.Op == "str") { join.Add(part); return; }
             Plain(part);
             if (Type(part).HasFlag(T.Bool)) throw BoolText();
             var v = Value(part);
-            if (v.Op == "join") join.A.AddRange(v.A);
-            else if (v.Op == "call" && v.Text == "ToString") join.A.Add(v.A[0]);
-            else join.A.Add(v);
+            if (v.Op == "join") join.AddRange(v.A);
+            else if (v.Op == "call" && v.Text == "ToString") join.Add(v.A[0]);
+            else join.Add(v);
         }
         InvalidDataException BoolText() => Fail(no, "True/False bir değer yazdırılamaz ya da metne eklenemez (çalıştırıcı 1/0 yazar).", "True/False cannot be printed or joined to text (the runner writes 1/0).");
         Ex Call(Ex e) {
@@ -684,7 +697,7 @@ static partial class Kdv {
     }
 
     // ------------------------------------------------------------------ for → while
-    static void Names(Ex e, HashSet<string> into) {
+    static void Names(Ex e, ICollection<string> into) {
         if (e == null) return;
         if (e.Op == "var") into.Add(e.Text);
         foreach (var a in e.A) Names(a, into);
@@ -695,23 +708,38 @@ static partial class Kdv {
             Assigned(s.Body, into); Assigned(s.Else, into);
         }
     }
-    static void Reads(List<St> list, St skip, HashSet<string> into) {
+    static IEnumerable<string> Reads(St s) {
+        var names = new List<string>();
+        Names(s.E, names); Names(s.Stop, names); Names(s.Step, names);
+        if (s.Parts != null) foreach (var p in s.Parts) Names(p, names);
+        if (s.Kind == "assign" && s.Op != "=") names.Add(s.Name);
+        return names;
+    }
+    static void CountReads(List<St> list, Dictionary<string, int> into) {
         foreach (var s in list) {
-            if (s == skip) continue;
-            Names(s.E, into); Names(s.Stop, into); Names(s.Step, into);
-            if (s.Parts != null) foreach (var p in s.Parts) Names(p, into);
-            if (s.Kind == "assign" && s.Op != "=") into.Add(s.Name);
-            Reads(s.Body, skip, into); Reads(s.Else, skip, into);
+            foreach (var name in Reads(s)) into[name] = into.GetValueOrDefault(name) + 1;
+            CountReads(s.Body, into); CountReads(s.Else, into);
+        }
+    }
+    static int ReadsOf(St s, string name) =>
+        Reads(s).Count(n => n == name) + s.Body.Sum(x => ReadsOf(x, name)) + s.Else.Sum(x => ReadsOf(x, name));
+    // which loop variables something outside their own loop looks at
+    static void MarkLoops(List<St> list, Dictionary<string, int> reads) {
+        foreach (var s in list) {
+            if (s.Kind == "for") s.Seen = reads.GetValueOrDefault(s.Name) > ReadsOf(s, s.Name);
+            MarkLoops(s.Body, reads); MarkLoops(s.Else, reads);
         }
     }
 
     sealed class Lowering {
-        readonly List<St> program;
         readonly HashSet<string> all = new HashSet<string>(StringComparer.Ordinal);
         readonly Meaning meaning;
         public Lowering(List<St> p, Meaning m) {
-            program = p; meaning = m;
-            Assigned(p, all); Reads(p, null, all);
+            meaning = m;
+            var reads = new Dictionary<string, int>(StringComparer.Ordinal);
+            CountReads(p, reads);
+            MarkLoops(p, reads);
+            Assigned(p, all); all.UnionWith(reads.Keys);
         }
         string Fresh(string stem) {
             string name = stem;
@@ -738,10 +766,9 @@ static partial class Kdv {
             bool down = s.Step.Op == "neg";
 
             var changed = new HashSet<string>(); Assigned(s.Body, changed);
-            var outside = new HashSet<string>(); Reads(program, s, outside);
             var bounds = new HashSet<string>(); Names(s.Stop, bounds);
             // the loop variable can be the counter itself only if nothing can tell the difference
-            bool own = changed.Contains(s.Name) || outside.Contains(s.Name) || bounds.Contains(s.Name);
+            bool own = changed.Contains(s.Name) || s.Seen || bounds.Contains(s.Name);
             var before = new List<St>();
             string counter = own ? Fresh(s.Name + "_sayac") : s.Name;
             var stop = s.Stop;
@@ -812,6 +839,7 @@ static partial class Kdv {
             else if (c == '(') most = Math.Max(most, ++depth);
             else if (c == ')') depth--;
         }
+        if (text.Length > MaxRule) throw TooBig(line);
         if (most > MaxParens) throw Fail(line, "ifade çok karmaşık.", "the expression is too complex.");
         return text;
     }
@@ -929,6 +957,8 @@ static partial class Kdv {
                     }
                     foreach (var p in parts) Checked(p, s.No);
                     string text = Template(parts);
+                    // the engine reads a shape's text with regular expressions that slow down on very long ones
+                    if (text.Length > MaxRule) throw TooBig(s.No);
                     var b = Add(Shape.Display, x, y, text, text, s.No);
                     if (s.Mode == "noNewline") b.ActionId = "noNewline";
                     return One(b);

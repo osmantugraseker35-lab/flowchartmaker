@@ -316,6 +316,79 @@ sys.stdout.buffer.write(json.dumps(results).encode('utf-8'))
         passed++;
     }
 
+    // hostile files: opened or refused, but never left running
+    static bool Quick(string name, Action action) {
+        Exception error = null;
+        var thread = new System.Threading.Thread(() => { try { action(); } catch (Exception ex) { error = ex; } }) { IsBackground = true };
+        var clock = Stopwatch.StartNew();
+        thread.Start();
+        if (!thread.Join(2000)) throw new Exception(name + ": 2 saniyede bitmedi");
+        if (error != null && error is not InvalidDataException) throw new Exception(name, error);
+        Console.WriteLine("  " + name.PadRight(28) + clock.ElapsedMilliseconds + " ms, " + (error == null ? "opened" : "refused"));
+        passed++;
+        return error == null;
+    }
+    static string Nest(int depth, Func<string, string> wrap) {
+        string e = "x";
+        for (int i = 0; i < depth; i++) e = wrap(e);
+        return e;
+    }
+    static string Repeat(int count, Func<int, string> line) => string.Concat(Enumerable.Range(0, count).Select(line));
+
+    static void Costly() {
+        Console.WriteLine("KDV worst cases");
+        Func<string, string> mod = e => "x % (" + e + ")", chain = e => "0 < (" + e + ") < 1", both = e => "0 < x % (" + e + ") < 9";
+        string x = "x = 7\n";
+        void Refuse(string name, string code) => Check(!Quick(name, () => Read(code)), name + " should be refused");
+        void Open(string name, string code) => Check(Quick(name, () => Read(code)), name + " should open");
+
+        Refuse("nested %", x + "y = " + Nest(17, mod) + "\n");
+        Refuse("nested % in print", x + "print(1, " + Nest(17, mod) + ")\n");
+        Refuse("nested % in f-string", x + "print(f\"{" + Nest(17, mod) + "}\")\n");
+        Refuse("nested % in condition", x + "while " + Nest(17, mod) + " > 0:\n    pass\n");
+        Refuse("nested chains", x + Repeat(300, i => "y = " + Nest(18, chain) + "\n"));
+        Refuse("nested chains and %", x + Repeat(100, i => "y = " + Nest(12, both) + "\n"));
+        Refuse("f-string with 30000 holes", x + "print(f\"" + Repeat(30000, i => "{x}") + "\")\n");
+        string sum = string.Join("+", Enumerable.Repeat("x", 140));
+        Refuse("300 for loops", x + Repeat(300, i => "for i" + i + " in range(2):\n    x = " + sum + "\n"));
+        Open("199 for loops", x + Repeat(199, i => "for i" + i + " in range(2):\n    pass\n"));
+        Refuse("case variants of a name", Repeat(190, i => "q = " + string.Join("+", Enumerable.Range(0, 50).Select(k => new string(Enumerable.Range(0, 16).Select(b => ((i * 50 + k) >> b & 1) == 1 ? 'A' : 'a').ToArray()))) + "\n"));
+        Refuse("spaces in a long text", "x = \"" + new string(' ', 190000) + "a\"\n");
+        Open("many names read", Repeat(190, i => "v" + i + " = 1\n") + Repeat(190, i => "q = " + string.Join("+", Enumerable.Range(0, 140).Select(k => "v" + k)) + "\n"));
+        Open("backwards chain of types", "n = 40\nwhile n > 0:\n" + Repeat(100, i => "    a" + i + " = a" + (i + 1) + "\n") + "    a100 = 1\n    n -= 1\n");
+
+        var limit = x + "y = " + Nest(4, mod) + "\nprint(y, " + sum + ")\n";
+        Open("four % deep (the limit)", limit);
+        Refuse("five % deep", x + "y = " + Nest(5, mod) + "\n");
+        programs.Add(("deep %", "x = 17\ny = 1000 % (x % (100 % (x % 9 + 3) + 5) + 2) + 1\nprint(y)\n", new string[0]));
+
+        // charts somebody else made, on the way out
+        void Export(string name, Chart chart, bool? works = null) {
+            bool made = Quick(name, () => Write(chart));
+            if (works != null) Check(made == works, name);
+        }
+        Export("huge rule", Line(Do("y = " + new string(' ', 200000) + "1")), false);
+        Export("5000 shapes", Line(Enumerable.Range(0, 5000).Select(i => Do("x = 1")).ToArray()), false);
+        Export("598 shapes in a line", Line(Enumerable.Range(0, 598).Select(i => Do("x = 1")).ToArray()), true);
+        Export("many case variants", Line(Enumerable.Range(0, 590).Select(i => Do(string.Join(";", Enumerable.Range(0, 60).Select(k => new string(Enumerable.Range(0, 16).Select(b => ((i * 60 + k) >> b & 1) == 1 ? 'A' : 'a').ToArray()) + "=1")))).ToArray()), false);
+        Export("output with many holes", Line(Do("a = 1"), Step(Shape.Display, "", "", Repeat(40000, i => "{a}"))), false);
+        Export("long condition", Graph(new[] { "x|x = 0", "d|?x < " + Repeat(900, i => "1+") + "1", "a|x += 1" }, "s x", "x d", "d a Evet", "d e Hayır", "a e"));
+        var random = new Random(9);
+        for (int shape = 0; shape < 4; shape++) {
+            const int n = 598;
+            var shapes = Enumerable.Range(0, n).Select(i => i + "|" + (shape == 1 || i % 2 == 0 ? "?x < 1" : "x += 1")).ToArray();
+            var arrows = new List<string> { "s 0" };
+            string To(int i) => i >= n ? "e" : i.ToString();
+            for (int i = 0; i < n; i++) {
+                int other = shape switch { 0 => random.Next(n), 1 => i + 2, 2 => Math.Max(0, i - 2), _ => n - 1 - i };
+                if (other == i) other = i + 1;
+                if (shapes[i].Contains('?')) { arrows.Add(i + " " + To(i + 1) + " Evet"); arrows.Add(i + " " + To(other) + " Hayır"); }
+                else arrows.Add(i + " " + To(i + 1));
+            }
+            Export("598 shapes, arrows " + shape, Graph(shapes, arrows.ToArray()));
+        }
+    }
+
     static void Same(string name, string what, string expected, string actual) =>
         Check(expected == actual, name + "\n" + what + "\nbeklenen: " + JsonSerializer.Serialize(expected) + "\ngerçek:   " + JsonSerializer.Serialize(actual));
 
@@ -323,6 +396,7 @@ sys.stdout.buffer.write(json.dumps(results).encode('utf-8'))
         passed = 0;
         var random = new Random(5);
         programs = Programs(random);
+        Costly();
         Charts();
         RandomExpressions(random);
         Escapes();

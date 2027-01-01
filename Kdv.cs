@@ -14,11 +14,17 @@ static partial class Kdv {
     // Op: num, str, bool, var, neg, not, call, join, sum (engine rules only), and, or, comparisons, + - * / // % **
     sealed class Ex {
         public string Op, Text;
-        public List<Ex> A = new List<Ex>();
+        readonly List<Ex> children = new List<Ex>();
+        public IReadOnlyList<Ex> A => children;
+        // Nodes as a walk visits them: one used twice counts twice. Everything that walks a tree costs this much.
+        public int Size { get; private set; } = 1;
         public Ex(string op, string text = null) { Op = op; Text = text; }
-        public Ex(string op, Ex a) { Op = op; A.Add(a); }
-        public Ex(string op, Ex a, Ex b) { Op = op; A.Add(a); A.Add(b); }
-        public static Ex Call(string name, params Ex[] args) { var e = new Ex("call", name); e.A.AddRange(args); return e; }
+        public Ex(string op, Ex a) { Op = op; Add(a); }
+        public Ex(string op, Ex a, Ex b) { Op = op; Add(a); Add(b); }
+        // a child is complete before it is added
+        public void Add(Ex child) { children.Add(child); Size = Math.Min(Size + child.Size, 1000000); }
+        public void AddRange(IEnumerable<Ex> items) { foreach (var e in items) Add(e); }
+        public static Ex Call(string name, params Ex[] args) { var e = new Ex("call", name); e.AddRange(args); return e; }
         public bool Same(Ex o) => Op == o.Op && Text == o.Text && A.Count == o.A.Count && A.Zip(o.A).All(p => p.First.Same(p.Second));
     }
 

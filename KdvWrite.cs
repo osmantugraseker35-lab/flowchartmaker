@@ -10,7 +10,22 @@ using System.Text.RegularExpressions;
 namespace Akis;
 
 static partial class Kdv {
+    // far more than a chart drawn by hand holds; past these the export would take too long
+    const int MaxField = 4000, MaxText = 500000, MaxActs = 2000;
+
+    static void Measure(Chart chart) {
+        long total = 0;
+        foreach (var b in chart.Boxes) {
+            foreach (var field in new[] { b.Rule, b.Custom, b.Settings })
+                if (field?.Length > MaxField) throw Refuse(b, "içindeki yazı çok uzun.", "holds too long a text.");
+            total += (b.Label?.Length ?? 0) + (b.Rule?.Length ?? 0) + (b.Custom?.Length ?? 0) + (b.Settings?.Length ?? 0);
+        }
+        // + 2: Start and End around a program of the largest size that can be opened
+        if (chart.Boxes.Count > MaxShapes + 2 || chart.Edges.Count > 3 * MaxShapes || total > MaxText) throw Refuse("şema çok büyük.", "the chart is too large.");
+    }
+
     public static void Write(Chart chart, Stream s) {
+        Measure(chart);
         var bytes = new UTF8Encoding(false).GetBytes(new Writer(chart).Run());
         s.Write(bytes, 0, bytes.Length);
     }
@@ -52,7 +67,7 @@ static partial class Kdv {
                 if (value == ")" && calls.Count > 0 && calls.Pop()) inCall--;
                 toks.Add((kind, value));
                 at = m.Index + m.Length;
-                if (toks.Count > 600) throw Unreadable();
+                if (toks.Count > 2000) throw Unreadable();
             }
         }
         InvalidDataException Unreadable() => Refuse(box, "içindeki ifade çevrilemiyor.", "holds an expression that cannot be translated.");
@@ -96,17 +111,17 @@ static partial class Kdv {
             var e = Sum();
             if (!Take("&")) return e;
             var join = new Ex("join");
-            join.A.Add(e);
-            do join.A.Add(Sum()); while (Take("&"));
+            join.Add(e);
+            do join.Add(Sum()); while (Take("&"));
             return join;
         }
         // kept flat: with a text among them the runner joins the parts between the + signs
         Ex Sum() {
             var sum = new Ex("sum", "+");
-            sum.A.Add(Product());
+            sum.Add(Product());
             while (true) {
                 if (Take("+")) sum.Text += "+"; else if (Take("-")) sum.Text += "-"; else break;
-                sum.A.Add(Product());
+                sum.Add(Product());
             }
             return sum.A.Count == 1 ? sum.A[0] : sum;
         }
@@ -150,7 +165,7 @@ static partial class Kdv {
             if (Take("(")) {
                 var call = new Ex("call", text.ToLowerInvariant());
                 if (!Take(")")) {
-                    do call.A.Add(Or()); while (Take(","));
+                    do call.Add(Or()); while (Take(","));
                     if (!Take(")")) throw Unreadable();
                 }
                 return call;
@@ -192,6 +207,7 @@ static partial class Kdv {
         readonly HashSet<string> used = new HashSet<string>(StringComparer.OrdinalIgnoreCase), whole = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         readonly HashSet<string> helpers = new HashSet<string>(StringComparer.Ordinal);
         Box at;
+        int count;
 
         public Writer(Chart c) { chart = c; }
 
@@ -238,7 +254,10 @@ static partial class Kdv {
         // -------------------------------------------------------- reading the shapes
         void Collect(Box b) {
             var list = acts[b] = new List<Act>();
-            void Add(Act a) { a.Box = b; list.Add(a); }
+            void Add(Act a) {
+                if (++count > MaxActs) throw Refuse("şemada çok fazla işlem var.", "the chart has too many operations.");
+                a.Box = b; list.Add(a);
+            }
             void Comment(string text) => Add(new Act { Kind = "comment", Text = text });
             void Output(List<Ex> parts, bool noNewline = false) => Add(new Act { Kind = "print", Parts = parts, NoNewline = noNewline });
             void Assign(string name, string op, Ex e) {
@@ -329,6 +348,8 @@ static partial class Kdv {
             int pos = 0;
             void Literal(int end) { if (end > pos) parts.Add(new Ex("str", Engine.ShowEscapes(s.Substring(pos, end - pos)))); }
             foreach (Match m in Regex.Matches(s, @"\{([^{}]+)\}")) {
+                // each becomes one more + in a chain that is walked recursively
+                if (parts.Count > 600) throw Refuse(b, "yazısında çok fazla { } var.", "has too many { } in its text.");
                 Literal(m.Index);
                 parts.Add(new Ex("hole", RuleParser.Parse(m.Groups[1].Value, b)));
                 pos = m.Index + m.Length;
@@ -341,8 +362,8 @@ static partial class Kdv {
         void Infer() {
             var all = acts.Values.SelectMany(a => a).ToList();
             foreach (var a in all.Where(a => a.Name != null)) Named(a.Name);
-            for (int pass = 0; pass < 20; pass++) {
-                bool changed = false;
+            for (bool changed = true; changed;) {
+                changed = false;
                 foreach (var a in all) {
                     T t = a.Kind == "input" ? (a.Mode == "integer" ? T.Int : a.Mode == "" ? T.Float : a.Mode == "text" ? T.Str : T.Str | T.Int | T.Float)
                         : a.Kind == "assign" ? Assigned(a) : T.None;
@@ -351,7 +372,6 @@ static partial class Kdv {
                     types.TryGetValue(a.Name, out var old);
                     if ((old | t) != old) { types[a.Name] = old | t; changed = true; }
                 }
-                if (!changed) break;
             }
         }
         T Assigned(Act a) {
@@ -385,6 +405,7 @@ static partial class Kdv {
         // -------------------------------------------------------- runner → Python
         string Named(string name) {
             if (names.TryGetValue(name, out var n)) return n;
+            if (names.Count >= MaxNames) throw Refuse("şemada çok fazla değişken var.", "the chart has too many variables.");
             return names[name] = SafeName(name, s => Keywords.Contains(s) || Taken.Contains(s) || !PlainName(s), used);
         }
         public string Fresh(string stem) => SafeName(stem, s => Keywords.Contains(s) || Taken.Contains(s) || names.ContainsKey(s), used);
@@ -432,8 +453,8 @@ static partial class Kdv {
                 for (int i = 0; i < e.A.Count; i++) {
                     if (i == 0 || e.Text[i] == '+') { parts.Add(e.A[i]); continue; }
                     var last = parts[^1];
-                    if (last.Op != "sum") { var s = new Ex("sum", "+"); s.A.Add(last); parts[^1] = last = s; }
-                    last.Text += "-"; last.A.Add(e.A[i]);
+                    if (last.Op != "sum") { var s = new Ex("sum", "+"); s.Add(last); parts[^1] = last = s; }
+                    last.Text += "-"; last.Add(e.A[i]);
                 }
                 return Concat(parts);
             }
@@ -537,7 +558,7 @@ static partial class Kdv {
                 return name + " = " + PyText(v);
             }
             var e = a.Op == "+=" ? new Ex("sum", "++") : new Ex(a.Op.Substring(0, 1));
-            e.A.Add(target); e.A.Add(a.E);
+            e.Add(target); e.Add(a.E);
             if (a.Op == "+=" && type == T.Str) return name + " += " + PyText(Text(a.E));
             var result = Value(e);
             bool keep = a.Op != "%=" && result.Op != "call" && result.A[0].Op == "var" && !(whole.Contains(a.Name) && (Type(a.E) != T.Int || a.Op == "/="));
