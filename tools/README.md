@@ -13,6 +13,8 @@ New tests are compiled together with the project sources by choosing the `/main:
 
 On Windows with the .NET 10 SDK run `dotnet run --project tools/checks.csproj` in the repository root. The tests check Flowgorithm and draw.io export, start connections, Turkish logical values and text functions.
 
+`kdv-check.cs` (same command) compares `.kdv` export and import with a real Python 3 (`PYTHON` names the interpreter; without one the comparisons are skipped), and checks refused programs, limits and escaping. `KDV_SAMPLES` may name a folder of extra programs.
+
 The same command runs the editor and execution tests of bug report 5, then the conversion test for four file formats.
 
 - `editor-check.cs` checks arrow deletion, resizing, the drawing area of long labels and an 80-step undo history.
@@ -36,6 +38,8 @@ Yeni testler, proje kaynaklarıyla birlikte /main:Akis.ResizeCheck veya /main:Ak
 ## Doğrulama testleri
 
 Windows üzerinde .NET 10 SDK ile depo kökünde `dotnet run --project tools/checks.csproj` komutunu çalıştır. Testler Flowgorithm ve draw.io aktarımını, başlangıç bağlantılarını, Türkçe mantıksal değerleri ve metin fonksiyonlarını denetler.
+
+`kdv-check.cs` (aynı komut) `.kdv` dışa ve içe aktarmayı gerçek Python 3 ile karşılaştırır (`PYTHON` yorumlayıcıyı belirtir; yoksa karşılaştırmalar atlanır), reddedilen programları, sınırları ve kaçışları denetler. `KDV_SAMPLES` ek programların klasörünü gösterebilir.
 
 Aynı komut 5 numaralı hata kaydının düzenleyici ve çalıştırma testlerini, ardından dört dosya biçiminin dönüşüm testini çalıştırır.
 

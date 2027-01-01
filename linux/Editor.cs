@@ -57,6 +57,7 @@ class Editor : DockPanel {
         fileMenu.Items.Add(Item("JSON olarak aktar…", () => _ = ExportFormat("JSON dosyası", "json", "JSON")));
         fileMenu.Items.Add(Item("draw.io olarak aktar…", () => _ = ExportFormat("draw.io çizimi", "drawio", "draw.io")));
         fileMenu.Items.Add(Item("Flowgorithm (.fprg) olarak aktar…", () => _ = ExportFormat("Flowgorithm dosyası", "fprg", "Flowgorithm")));
+        fileMenu.Items.Add(Item("Python (.kdv) olarak aktar…", () => _ = ExportFormat("Python dosyası", "kdv", "Python")));
         if (!Dlg.Phone) { fileMenu.Items.Add(new Separator()); fileMenu.Items.Add(Item("Çıkış", () => Exit?.Invoke())); }
         var fileButton = Ui.Btn("Dosya ▾", null, Ui.Dark, Colors.White, "Dosya işlemleri"); fileButton.Flyout = fileMenu;
         // interface language: Türkçe or English, kept for the next start
@@ -391,11 +392,12 @@ class Editor : DockPanel {
         var files = await storage.OpenFilePickerAsync(new FilePickerOpenOptions {
             Title = Lang.T("Şema aç"), AllowMultiple = false,
             FileTypeFilter = Dlg.Phone ? null : new[] {
-                new FilePickerFileType(Lang.T("Tüm şemalar")) { Patterns = new[] { "*.akis", "*.json", "*.drawio", "*.fprg" } },
+                new FilePickerFileType(Lang.T("Tüm şemalar")) { Patterns = new[] { "*.akis", "*.json", "*.drawio", "*.fprg", "*.kdv", "*.py" } },
                 new FilePickerFileType(Lang.T("Akış şeması")) { Patterns = new[] { "*.akis" } },
                 new FilePickerFileType("JSON") { Patterns = new[] { "*.json" } },
                 new FilePickerFileType("draw.io") { Patterns = new[] { "*.drawio" } },
-                new FilePickerFileType("Flowgorithm") { Patterns = new[] { "*.fprg" } } } });
+                new FilePickerFileType("Flowgorithm") { Patterns = new[] { "*.fprg" } },
+                new FilePickerFileType("Python") { Patterns = new[] { "*.kdv", "*.py" } } } });
         var picked = files.FirstOrDefault(); if (picked == null) return;
         var path = picked.TryGetLocalPath();
         if (path != null) await OpenFile(path); else await OpenStored(picked);

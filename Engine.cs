@@ -267,8 +267,8 @@ class Arithmetic {
     static int NumberCompare(double a,double b){return a.CompareTo(b);} // exactly, as Flowgorithm: the 15 digits (R) already make 0.1 + 0.2 equal 0.3
 }
 partial class Engine {
-    static readonly Regex Assignment = new Regex(@"^\s*(?<name>[\p{L}_][\p{L}\p{Nd}_]*(?:\s*\[(?:[^\[\]]|\[[^\[\]]*\])*\])?)\s*(?<op><<=|>>=|&=|\|=|\^=|\+=|-=|\*=|/=|%=|=)\s*(?<expr>.+?)\s*$");
-    static readonly Regex Increment = new Regex(@"^\s*(?:(?<pre>\+\+|--)\s*(?<first>[\p{L}_][\p{L}\p{Nd}_]*(?:\s*\[(?:[^\[\]]|\[[^\[\]]*\])*\])?)|(?<second>[\p{L}_][\p{L}\p{Nd}_]*(?:\s*\[(?:[^\[\]]|\[[^\[\]]*\])*\])?)\s*(?<post>\+\+|--))\s*$");
+    internal static readonly Regex Assignment = new Regex(@"^\s*(?<name>[\p{L}_][\p{L}\p{Nd}_]*(?:\s*\[(?:[^\[\]]|\[[^\[\]]*\])*\])?)\s*(?<op><<=|>>=|&=|\|=|\^=|\+=|-=|\*=|/=|%=|=)\s*(?<expr>.+?)\s*$");
+    internal static readonly Regex Increment = new Regex(@"^\s*(?:(?<pre>\+\+|--)\s*(?<first>[\p{L}_][\p{L}\p{Nd}_]*(?:\s*\[(?:[^\[\]]|\[[^\[\]]*\])*\])?)|(?<second>[\p{L}_][\p{L}\p{Nd}_]*(?:\s*\[(?:[^\[\]]|\[[^\[\]]*\])*\])?)\s*(?<post>\+\+|--))\s*$");
     static long Whole(double value){if(double.IsNaN(value))return 0;value=Math.Truncate(value);if(value<=long.MinValue)return long.MinValue;if(value>=long.MaxValue)return long.MaxValue;return (long)value;} // as JavaScript: 5.7 & 3 uses 5, tanımsız is 0
     static string ApplyAssignments(string rule,Dictionary<string,double> numbers,Dictionary<string,string> texts){return ApplyAssignments(rule,numbers,texts,null);}
     internal static string ApplyCurrent(string rule,Dictionary<string,double> numbers,Dictionary<string,string> texts){return ApplyAssignments(rule,numbers,texts,current);} // with the running chart's types

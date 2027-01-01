@@ -68,7 +68,7 @@ static class Lang {
         ["Yeni şema"] = "New chart", ["Şema aç / içe aktar…"] = "Open / import chart…",
         ["Farklı kaydet…"] = "Save as…", ["Test senaryoları…"] = "Test scenarios…", ["PNG olarak aktar…"] = "Export as PNG…", ["SVG olarak aktar…"] = "Export as SVG…",
         ["EXE olarak aktar…"] = "Export as EXE…", ["JSON olarak aktar…"] = "Export as JSON…", ["draw.io olarak aktar…"] = "Export as draw.io…",
-        ["Flowgorithm (.fprg) olarak aktar…"] = "Export as Flowgorithm (.fprg)…", ["Yazdır…   Ctrl+P"] = "Print…   Ctrl+P", ["Çıkış"] = "Exit",
+        ["Flowgorithm (.fprg) olarak aktar…"] = "Export as Flowgorithm (.fprg)…", ["Python (.kdv) olarak aktar…"] = "Export as Python (.kdv)…", ["Yazdır…   Ctrl+P"] = "Print…   Ctrl+P", ["Çıkış"] = "Exit",
         ["Dosya ▾"] = "File ▾", ["Dosya işlemleri"] = "File actions", ["Kaydet"] = "Save", ["Şemayı kaydet (Ctrl+S)"] = "Save the chart (Ctrl+S)",
         ["Dil ▾"] = "Language ▾", ["Arayüz dili"] = "Interface language",
         ["Koyu tema"] = "Dark theme", ["Açık tema"] = "Light theme", ["Açık ya da koyu görünüm"] = "Light or dark look",
@@ -105,14 +105,14 @@ static class Lang {
         ["SVG kaydedilemedi."] = "The SVG could not be saved.", ["Yazdırılamadı."] = "Could not print.",
         ["Editörü bir klasöre kaydedip tekrar aç ve dışa aktar."] = "Save the editor to a folder, open it again and export.",
         ["Şema için editörden farklı bir dosya adı seç."] = "Choose a file name different from the editor's.", ["Gömülü şema okunamadı."] = "The embedded chart could not be read.",
-        ["JSON dosyası"] = "JSON file", ["draw.io çizimi"] = "draw.io drawing", ["Flowgorithm dosyası"] = "Flowgorithm file", ["PNG görüntüsü"] = "PNG image",
+        ["JSON dosyası"] = "JSON file", ["draw.io çizimi"] = "draw.io drawing", ["Flowgorithm dosyası"] = "Flowgorithm file", ["Python dosyası"] = "Python file", ["PNG görüntüsü"] = "PNG image",
         ["Tüm şemalar"] = "All charts", ["Şema aç"] = "Open chart", ["Dosya bulunamadı:"] = "File not found:",
         ["Akış şeması (*.akis)|*.akis"] = "Flowchart (*.akis)|*.akis", ["JSON dosyası (*.json)|*.json"] = "JSON file (*.json)|*.json",
-        ["draw.io çizimi (*.drawio)|*.drawio"] = "draw.io drawing (*.drawio)|*.drawio", ["Flowgorithm dosyası (*.fprg)|*.fprg"] = "Flowgorithm file (*.fprg)|*.fprg",
+        ["draw.io çizimi (*.drawio)|*.drawio"] = "draw.io drawing (*.drawio)|*.drawio", ["Flowgorithm dosyası (*.fprg)|*.fprg"] = "Flowgorithm file (*.fprg)|*.fprg", ["Python dosyası (*.kdv)|*.kdv"] = "Python file (*.kdv)|*.kdv",
         ["Windows uygulaması (*.exe)|*.exe"] = "Windows application (*.exe)|*.exe", ["PNG görüntüsü (*.png)|*.png"] = "PNG image (*.png)|*.png", ["SVG çizimi (*.svg)|*.svg"] = "SVG drawing (*.svg)|*.svg",
         ["PNG ve JPEG (*.png;*.jpg;*.jpeg)|*.png;*.jpg;*.jpeg"] = "PNG and JPEG (*.png;*.jpg;*.jpeg)|*.png;*.jpg;*.jpeg",
-        ["Tüm şemalar (*.akis;*.json;*.drawio;*.fprg)|*.akis;*.json;*.drawio;*.fprg|Akış şeması (*.akis)|*.akis|JSON (*.json)|*.json|draw.io (*.drawio)|*.drawio|Flowgorithm (*.fprg)|*.fprg"] =
-            "All charts (*.akis;*.json;*.drawio;*.fprg)|*.akis;*.json;*.drawio;*.fprg|Flowchart (*.akis)|*.akis|JSON (*.json)|*.json|draw.io (*.drawio)|*.drawio|Flowgorithm (*.fprg)|*.fprg",
+        ["Tüm şemalar (*.akis;*.json;*.drawio;*.fprg;*.kdv;*.py)|*.akis;*.json;*.drawio;*.fprg;*.kdv;*.py|Akış şeması (*.akis)|*.akis|JSON (*.json)|*.json|draw.io (*.drawio)|*.drawio|Flowgorithm (*.fprg)|*.fprg|Python (*.kdv;*.py)|*.kdv;*.py"] =
+            "All charts (*.akis;*.json;*.drawio;*.fprg;*.kdv;*.py)|*.akis;*.json;*.drawio;*.fprg;*.kdv;*.py|Flowchart (*.akis)|*.akis|JSON (*.json)|*.json|draw.io (*.drawio)|*.drawio|Flowgorithm (*.fprg)|*.fprg|Python (*.kdv;*.py)|*.kdv;*.py",
         // shape editor
         ["Uygula"] = "Apply", ["Vazgeç"] = "Cancel", ["Tamam"] = "OK", ["Evet"] = "Yes", ["Hayır"] = "No",
         ["Çıktı olarak kullan"] = "Use as output", ["Kendim yazacağım"] = "I will write it myself", ["Kutuda ne yazsın?"] = "Text in the shape", ["Şekilde ne yazsın?"] = "Text in the shape",

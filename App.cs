@@ -11,14 +11,14 @@ using System.Reflection;
 [assembly:AssemblyTitle("flowchartmakerots")]
 [assembly:AssemblyProduct("flowchartmakerots")]
 [assembly:AssemblyDescription("Türkçe akış şeması düzenleyicisi")]
-[assembly:AssemblyVersion("3.4.4.0")]
+[assembly:AssemblyVersion("3.4.5.0")]
 [assembly:System.Runtime.Versioning.SupportedOSPlatform("windows6.1")]
 
 namespace Akis {
 partial class Editor:Form {
     readonly Board board=new Board();
     readonly Button undo,redo,connect,erase;
-    readonly ToolStripMenuItem exportPng,exportSvg,exportExe,exportJson,exportDrawio,exportFprg;
+    readonly ToolStripMenuItem exportPng,exportSvg,exportExe,exportJson,exportDrawio,exportFprg,exportKdv;
     readonly Label title,counts,guide,zoom;
     readonly ToolTip tips=new ToolTip();
     string file;
@@ -95,7 +95,8 @@ partial class Editor:Form {
         exportExe=Item("EXE olarak aktar…",(s,e)=>ExportExe());exportJson=Item("JSON olarak aktar…",(s,e)=>ExportFormat("JSON dosyası (*.json)|*.json","json","JSON"));
         exportDrawio=Item("draw.io olarak aktar…",(s,e)=>ExportFormat("draw.io çizimi (*.drawio)|*.drawio","drawio","draw.io"));
         exportFprg=Item("Flowgorithm (.fprg) olarak aktar…",(s,e)=>ExportFormat("Flowgorithm dosyası (*.fprg)|*.fprg","fprg","Flowgorithm"));
-        menu.Items.Add(exportExe);menu.Items.Add(exportPng);menu.Items.Add(exportSvg);menu.Items.Add(exportJson);menu.Items.Add(exportDrawio);menu.Items.Add(exportFprg);
+        exportKdv=Item("Python (.kdv) olarak aktar…",(s,e)=>ExportFormat("Python dosyası (*.kdv)|*.kdv","kdv","Python"));
+        menu.Items.Add(exportExe);menu.Items.Add(exportPng);menu.Items.Add(exportSvg);menu.Items.Add(exportJson);menu.Items.Add(exportDrawio);menu.Items.Add(exportFprg);menu.Items.Add(exportKdv);
         menu.Items.Add(Item("Yazdır…   Ctrl+P",(s,e)=>Print()));
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(Item("Çıkış",(s,e)=>Close()));
@@ -317,7 +318,7 @@ partial class Editor:Form {
         undo.Enabled=board.CanUndo;redo.Enabled=board.CanRedo;
         // Style panel appears only when there is something to style, so the
         // canvas keeps the full width while drawing.
-        exportExe.Enabled=exportPng.Enabled=exportSvg.Enabled=exportJson.Enabled=exportDrawio.Enabled=exportFprg.Enabled=board.Doc.Boxes.Count>0;
+        exportExe.Enabled=exportPng.Enabled=exportSvg.Enabled=exportJson.Enabled=exportDrawio.Enabled=exportFprg.Enabled=exportKdv.Enabled=board.Doc.Boxes.Count>0;
         connect.BackColor=board.Linking?Style.Accent:ThemeColors.Back(Light);connect.ForeColor=board.Linking?Color.White:ThemeColors.Fore(Style.Ink);
         erase.BackColor=board.Erasing?Style.Accent:ThemeColors.Back(Light);erase.ForeColor=board.Erasing?Color.White:ThemeColors.Fore(Style.Ink);
         guide.Text=board.Erasing?"Silmek istediğin oka veya şekle tıkla.    Esc · İptal":

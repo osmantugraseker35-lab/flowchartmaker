@@ -12,22 +12,23 @@ using System.Xml;
 using System.Xml.Linq;
 
 namespace Akis {
-// Import and export of .json, .drawio (diagrams.net) and .fprg (Flowgorithm).
+// Import and export of .json, .drawio (diagrams.net), .fprg (Flowgorithm) and .kdv / .py (Python).
 // The native format stays .akis; everything here converts to and from Chart.
 static class Formats {
-    public const string OpenFilter = "Tüm şemalar (*.akis;*.json;*.drawio;*.fprg)|*.akis;*.json;*.drawio;*.fprg|Akış şeması (*.akis)|*.akis|JSON (*.json)|*.json|draw.io (*.drawio)|*.drawio|Flowgorithm (*.fprg)|*.fprg";
+    public const string OpenFilter = "Tüm şemalar (*.akis;*.json;*.drawio;*.fprg;*.kdv;*.py)|*.akis;*.json;*.drawio;*.fprg;*.kdv;*.py|Akış şeması (*.akis)|*.akis|JSON (*.json)|*.json|draw.io (*.drawio)|*.drawio|Flowgorithm (*.fprg)|*.fprg|Python (*.kdv;*.py)|*.kdv;*.py";
     const long MaxFile = 64000000; // as an .akis file: pictures of 1 MB each fit, and what is saved opens again
 
     public static bool IsNative(string file) { return string.Equals(Path.GetExtension(file), ".akis", StringComparison.OrdinalIgnoreCase); }
 
     public static Chart Load(string file) {
         string ext = Path.GetExtension(file).ToLowerInvariant();
-        if (ext != ".json" && ext != ".drawio" && ext != ".fprg" && ext != ".xml") return Chart.Open(file);
+        if (ext != ".json" && ext != ".drawio" && ext != ".fprg" && ext != ".xml" && ext != ".kdv" && ext != ".py") return Chart.Open(file);
         if (new FileInfo(file).Length > MaxFile) throw new InvalidDataException("Dosya çok büyük (en fazla 64 MB).");
         using (var stream = File.OpenRead(file)) {
             Chart chart;
             if (ext == ".json") chart = ReadJson(stream);
             else if (ext == ".fprg") chart = ReadFprg(stream);
+            else if (ext == ".kdv" || ext == ".py") chart = Kdv.Read(stream);
             else chart = ReadDrawio(stream);
             Clean(chart);
             chart.Validate();
@@ -37,15 +38,16 @@ static class Formats {
     // Characters XML cannot hold (e.g. \u0001 inside a JSON string) would make the next .akis/.svg save fail.
     static void Clean(Chart c) { c.Sanitize(); }
 
-    // ext: ".json", ".drawio" or ".fprg".
+    // ext: ".json", ".drawio", ".fprg" or ".kdv".
     public static void Save(Chart chart, string file) {
         chart.Sanitize();
         string ext = Path.GetExtension(file).ToLowerInvariant();
-        if (ext != ".json" && ext != ".drawio" && ext != ".fprg") { chart.Save(file); return; }
+        if (ext != ".json" && ext != ".drawio" && ext != ".fprg" && ext != ".kdv") { chart.Save(file); return; }
         byte[] data; // written in memory first: a file too big to open again is refused before the old one is touched
         using (var m = new MemoryStream()) {
             if (ext == ".json") WriteJson(chart, m);
             else if (ext == ".drawio") WriteDrawio(chart, m);
+            else if (ext == ".kdv") Kdv.Write(chart, m);
             else WriteXml(FprgDocument(chart), m);
             data = m.ToArray();
         }

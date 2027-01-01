@@ -8,17 +8,35 @@ English · [Türkçe](README.tr.md)
 
 ![A flowchart running step by step](docs/screenshot-en.webp)
 
-The current version is 3.4.4. A fresh install starts in English; use **Language → Türkçe** to switch to Turkish or **Dil → English** to switch back. The choice is remembered. Existing preferences and your own labels are preserved.
+The current version is 3.4.5. A fresh install starts in English; use **Language → Türkçe** to switch to Turkish or **Dil → English** to switch back. The choice is remembered. Existing preferences and your own labels are preserved.
 
 ## Download
 
 Get the file for your system from the [latest release](https://github.com/osmantugraseker35-lab/flowchartmaker/releases/latest). `SHA256SUMS.txt` there lists the checksums.
 
 - [Windows x64](https://github.com/osmantugraseker35-lab/flowchartmaker/releases/latest/download/flowchartmakerots.exe): a single file with the .NET runtime included. Save your work, close the old app and open the downloaded file.
-- [Linux x64](https://github.com/osmantugraseker35-lab/flowchartmaker/releases/latest/download/flowchartmakerots-linux-x64.tar.gz): `tar xzf flowchartmakerots-linux-x64.tar.gz`, then `./flowchartmakerots`. It uses the same chart engine and file formats (.akis, .json, .drawio, .fprg). No EXE or SVG export and no printing.
+- [Linux x64](https://github.com/osmantugraseker35-lab/flowchartmaker/releases/latest/download/flowchartmakerots-linux-x64.tar.gz): `tar xzf flowchartmakerots-linux-x64.tar.gz`, then `./flowchartmakerots`. It uses the same chart engine and file formats (.akis, .json, .drawio, .fprg, .kdv). No EXE or SVG export and no printing.
 - [Android 7+](https://github.com/osmantugraseker35-lab/flowchartmaker/releases/latest/download/flowchartmakerots.apk): open the file on your phone and allow installing from unknown sources if asked. Each build is signed with a temporary key, so uninstall the old app before installing; save your charts first. Long-press a shape for the menu, pinch to zoom.
 
 The files and `update.json` in the repository root are copies of the latest release; the Windows "Check for updates" button reads them.
+
+## Version 3.4.5
+
+Charts can be exported as Python (`.kdv`) and small Python programs can be opened as charts.
+
+## Python (.kdv)
+
+A `.kdv` file is plain Python source (UTF-8, LF). It is the format of [Kodevi](https://github.com/Umvtt/kodevi), a Turkish Python editor. Kodevi is a separate program by another author; flowchartmakerots only reads and writes the same kind of file and does not register `.kdv` with Windows.
+
+**File ▾ → Export as Python (.kdv)** writes the chart as code for Python 3. **Open** reads `.kdv` and `.py`. Nothing in a file is ever run while it is opened.
+
+Translated both ways: input (alone or inside `int`, `float`, `str`), `print` with `sep` and `end`, f-strings without a format, assignment and `+=` `-=` `*=` `/=` `//=` `%=` `**=`, `if` / `elif` / `else`, `while`, `for x in range(...)`, comments and `pass`. Exported code may start with a few short helper functions so that input and output behave as in the app.
+
+Not translated: functions, classes, lists, dictionaries, indexing, methods, `import`, `try`, `break`, `continue`, `return`, arrays and function shapes, and a flow that cannot be written as `if` / `while` blocks. The app says which line or shape stops it.
+
+Also refused, because the two would give different results: printing `True` / `False`, text mixed with numbers, ordering texts with `<` / `>`, `round`, a variable that holds both text and numbers, and `//` on a variable that is a decimal anywhere in the program.
+
+Differences that remain: the app keeps 15 digits and writes decimals with a comma (`2,5`, and `3` for `3.0`), where a hand-written `.py` prints `2.5` and `3.0`. Whole numbers are exact only up to 2^53. `len` counts an emoji as 2. Dividing by zero stops Python; the chart shows `∞`. If a text typed into an input of automatic type is added to a number, the app joins them, while Python stops with an error.
 
 ## Version 3.4.4
 

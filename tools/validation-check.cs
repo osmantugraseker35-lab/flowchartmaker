@@ -242,5 +242,6 @@ static class ValidationCheck {
         Console.WriteLine("PASS " + passed);
         EditorCheck.Run();
         RoundTripCheck.Run();
+        KdvCheck.Run();
     }
 }

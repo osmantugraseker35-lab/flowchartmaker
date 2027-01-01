@@ -8,17 +8,35 @@ Windows, Linux ve Android için akış şeması düzenleyicisi: akış çiz, ad�
 
 ![Adım adım çalışan bir akış şeması](docs/screenshot-tr.webp)
 
-Güncel sürüm 3.4.4. İlk açılış dili İngilizce; Türkçe için **Language → Türkçe**, geri dönmek için **Dil → English** seç. Seçim saklanır; kayıtlı tercihlerin ve kendi yazdığın yazılar korunur.
+Güncel sürüm 3.4.5. İlk açılış dili İngilizce; Türkçe için **Language → Türkçe**, geri dönmek için **Dil → English** seç. Seçim saklanır; kayıtlı tercihlerin ve kendi yazdığın yazılar korunur.
 
 ## İndir
 
 [Son sürümden](https://github.com/osmantugraseker35-lab/flowchartmaker/releases/latest) sistemine uygun dosyayı indir. Özetler aynı sayfadaki `SHA256SUMS.txt` içinde.
 
 - [Windows x64](https://github.com/osmantugraseker35-lab/flowchartmaker/releases/latest/download/flowchartmakerots.exe): tek dosyadır, .NET çalışma zamanını içerir. Çalışmanı kaydet, eski uygulamayı kapat ve indirdiğin dosyayı aç.
-- [Linux x64](https://github.com/osmantugraseker35-lab/flowchartmaker/releases/latest/download/flowchartmakerots-linux-x64.tar.gz): `tar xzf flowchartmakerots-linux-x64.tar.gz`, sonra `./flowchartmakerots`. Aynı şema motorunu ve dosya biçimlerini (.akis, .json, .drawio, .fprg) kullanır. EXE, SVG dışa aktarma ve yazdırma yoktur.
+- [Linux x64](https://github.com/osmantugraseker35-lab/flowchartmaker/releases/latest/download/flowchartmakerots-linux-x64.tar.gz): `tar xzf flowchartmakerots-linux-x64.tar.gz`, sonra `./flowchartmakerots`. Aynı şema motorunu ve dosya biçimlerini (.akis, .json, .drawio, .fprg, .kdv) kullanır. EXE, SVG dışa aktarma ve yazdırma yoktur.
 - [Android 7+](https://github.com/osmantugraseker35-lab/flowchartmaker/releases/latest/download/flowchartmakerots.apk): dosyayı telefonda aç; "bilinmeyen kaynaklardan yükleme" izni istenirse ver. Her derleme geçici anahtarla imzalandığı için eski uygulamayı kaldırıp kur; önce şemalarını kaydet. Şekle uzun basınca menü açılır, iki parmakla yakınlaştırılır.
 
 Depo kökündeki dosyalar ve `update.json` son sürümün kopyasıdır; Windows'taki "Güncellemeleri kontrol et" düğmesi bunları okur.
+
+## 3.4.5 sürümü
+
+Şemalar Python (`.kdv`) olarak dışa aktarılabiliyor, küçük Python programları şema olarak açılabiliyor.
+
+## Python (.kdv)
+
+`.kdv` dosyası düz Python kaynak kodudur (UTF-8, LF). Bu, Türkçe Python editörü [Kodevi](https://github.com/Umvtt/kodevi)'nin dosya biçimidir. Kodevi ayrı ve başkasına ait bir programdır; flowchartmakerots yalnızca aynı tür dosyayı okuyup yazar, `.kdv` uzantısını Windows'a kaydetmez.
+
+**Dosya ▾ → Python (.kdv) olarak aktar** şemayı Python 3 kodu olarak yazar. **Aç**, `.kdv` ve `.py` okur. Dosya açılırken içindeki hiçbir şey çalıştırılmaz.
+
+İki yönde çevrilenler: input (tek başına ya da `int`, `float`, `str` içinde), `sep` ve `end` ile `print`, biçimsiz f-metinleri, atama ve `+=` `-=` `*=` `/=` `//=` `%=` `**=`, `if` / `elif` / `else`, `while`, `for x in range(...)`, yorum ve `pass`. Dışa aktarılan kodun başında, girdi ve çıktı uygulamadaki gibi davransın diye birkaç kısa yardımcı fonksiyon bulunabilir.
+
+Çevrilmeyenler: fonksiyon, sınıf, liste, sözlük, dizin, yöntem çağrısı, `import`, `try`, `break`, `continue`, `return`, diziler, fonksiyon şekilleri ve `if` / `while` yapısına sığmayan akış. Uygulama hangi satırın ya da şeklin engel olduğunu söyler.
+
+Sonuç farklı olacağı için reddedilenler: `True` / `False` yazdırmak, metinle sayıyı karıştırmak, metinleri `<` / `>` ile sıralamak, `round`, hem metin hem sayı tutan değişken ve programın herhangi bir yerinde ondalık olan değişkende `//`.
+
+Kalan farklar: uygulama 15 basamak tutar ve ondalığı virgülle yazar (`2,5`; `3.0` için `3`), elle yazılmış bir `.py` ise `2.5` ve `3.0` basar. Tam sayılar 2^53'e kadar kesindir. `len` bir emojiyi 2 sayar. Sıfıra bölme Python'u durdurur, şemada `∞` görünür. Otomatik türlü girdiye metin yazılıp sayıyla toplanırsa uygulama birleştirir, Python hata verir.
 
 ## 3.4.4 sürümü
 
