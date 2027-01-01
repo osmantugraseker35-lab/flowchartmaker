@@ -319,7 +319,8 @@ sys.stdout.buffer.write(json.dumps(results).encode('utf-8'))
     // hostile files: opened or refused, but never left running
     static bool Quick(string name, Action action) {
         Exception error = null;
-        var thread = new System.Threading.Thread(() => { try { action(); } catch (Exception ex) { error = ex; } }) { IsBackground = true };
+        // a phone or a Linux thread has far less stack than the main thread here
+        var thread = new System.Threading.Thread(() => { try { action(); } catch (Exception ex) { error = ex; } }, 256 * 1024) { IsBackground = true };
         var clock = Stopwatch.StartNew();
         thread.Start();
         if (!thread.Join(2000)) throw new Exception(name + ": 2 saniyede bitmedi");
@@ -373,6 +374,24 @@ sys.stdout.buffer.write(json.dumps(results).encode('utf-8'))
         Export("many case variants", Line(Enumerable.Range(0, 590).Select(i => Do(string.Join(";", Enumerable.Range(0, 60).Select(k => new string(Enumerable.Range(0, 16).Select(b => ((i * 60 + k) >> b & 1) == 1 ? 'A' : 'a').ToArray()) + "=1")))).ToArray()), false);
         Export("output with many holes", Line(Do("a = 1"), Step(Shape.Display, "", "", Repeat(40000, i => "{a}"))), false);
         Export("long condition", Graph(new[] { "x|x = 0", "d|?x < " + Repeat(900, i => "1+") + "1", "a|x += 1" }, "s x", "x d", "d a Evet", "d e Hayır", "a e"));
+        string Long(string op, int count) => string.Join(op, Enumerable.Repeat("x", count));
+        string half = "x = 1.5\n";
+        foreach (var op in new[] { "%", "*", "+", "-", "/" }) {
+            Quick("x" + op + "x" + op + "… read", () => Read(half + "y = " + Long(op, 148) + "\n"));
+            Quick("x" + op + "x" + op + "… in print", () => Read(half + "print(f\"{" + Long(op, 148) + "}\")\n"));
+            foreach (int n in new[] { 150, 300, 900 })
+                Export(n + " x" + op + "x" + op + "…", Line(Do("x = 1.5"), Do("y = " + Long(op, n))), n == 150 ? true : n > 300 ? false : null);
+            Export("600 holes, chain x" + op + "x", Line(Do("x = 1.5"), Step(Shape.Display, "", "", "{" + Long(op, 300) + "}" + Repeat(599, i => "{x}"))), false);
+        }
+        foreach (var op in new[] { " and ", " < ", " or not " })
+            Quick("x" + op + "x…", () => Read(half + "y = " + Long(op, 99) + "\n"));
+        string elifs = "x = 1\n";
+        for (int level = 0; level < 12; level++) {
+            string pad = new string(' ', 4 * level);
+            elifs += pad + "if x:\n" + pad + "    pass\n" + Repeat(44, i => pad + "elif x:\n" + pad + "    pass\n") + pad + "elif x:\n";
+        }
+        Quick("nested elif chains", () => Read(elifs + new string(' ', 48) + "pass\n"));
+
         var random = new Random(9);
         for (int shape = 0; shape < 4; shape++) {
             const int n = 598;

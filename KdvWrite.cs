@@ -67,7 +67,7 @@ static partial class Kdv {
                 if (value == ")" && calls.Count > 0 && calls.Pop()) inCall--;
                 toks.Add((kind, value));
                 at = m.Index + m.Length;
-                if (toks.Count > 2000) throw Unreadable();
+                if (toks.Count > 600) throw Unreadable();
             }
         }
         InvalidDataException Unreadable() => Refuse(box, "içindeki ifade çevrilemiyor.", "holds an expression that cannot be translated.");
@@ -218,9 +218,14 @@ static partial class Kdv {
                 throw Refuse(text, text);
             }
             var flow = new Flow(chart, this);
-            foreach (var b in flow.Boxes) Collect(b);
-            Infer();
-            var code = flow.Run();
+            List<Py> code;
+            try {
+                foreach (var b in flow.Boxes) { at = b; Collect(b); }
+                Infer();
+                code = flow.Run();
+            } catch (TooDeep) {
+                throw Refuse(at, "içindeki ifade çok uzun.", "holds too long an expression.");
+            }
 
             var sb = new StringBuilder();
             var body = new StringBuilder();

@@ -229,7 +229,8 @@ static partial class Kdv {
                 if (l.Wide != wide || l.Narrow != narrow) throw Fail(l.No, "girinti tutarsız.", "inconsistent indentation.");
                 at++;
                 Comments(l, list);
-                Statement(l, list);
+                try { Statement(l, list); }
+                catch (TooDeep) { throw TooBig(l.No); }
             }
             return list;
         }
@@ -923,7 +924,9 @@ static partial class Kdv {
         public Block Sequence(List<St> list, float x, float y) {
             var all = new Block { Left = x, Right = x, Bottom = y };
             foreach (var s in list) {
-                var part = Statement(s, x, y);
+                Block part;
+                try { part = Statement(s, x, y); }
+                catch (TooDeep) { throw TooBig(s.No); }
                 if (all.First == null) all.First = part.First; else Connect(all.Exits, part.First);
                 all.Exits = part.Exits;
                 Absorb(all, part);
